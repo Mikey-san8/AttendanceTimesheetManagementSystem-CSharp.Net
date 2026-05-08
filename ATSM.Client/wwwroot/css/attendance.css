@@ -1,0 +1,56 @@
+﻿.attendance-container {
+    height: 100%;
+    overflow: hidden;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.attendance-filter-container {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+}
+
+.attendance-btn-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.attendance-date-picker {
+    display: flex;
+    background-color: aqua;
+    width: 0 !important;
+    white-space: nowrap;
+}
+
+    .attendance-date-picker .mud-input-control {
+        width: fit-content !important;
+        flex: 0 0 auto;
+        display: inline-flex;
+    }
+
+    .attendance-date-picker .mud-input-control-input-container {
+        width: fit-content !important;
+    }
+
+.attendance-approve {
+    background-color: var(--bg-main);
+    padding: 0.6rem 0.8rem;
+}
+
+.attendance-employee {
+    display: flex;
+    flex-direction: column;
+}
+
+.attendance-employee-name {
+    font-weight: bold;
+    text-transform: capitalize;
+}
+
+.attendance-employee-email {
+    color: var(--text-secondary)
+}

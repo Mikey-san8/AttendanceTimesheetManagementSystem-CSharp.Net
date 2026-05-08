@@ -1,0 +1,91 @@
+﻿@page "/timesheet"
+
+@inject TimesheetClientService TimesheetService
+@inject NavigationManager Navigation
+
+@attribute [Authorize]
+
+<link href="css/timesheet.css" rel="stylesheet" />
+
+<div class="timesheet-container">
+    <div class="mb-2">
+        <label>Date Range: </label>
+        <input type="date" @bind="filterFrom" /> – <input type="date" @bind="filterTo" />
+        <button class="btn btn-sm btn-primary" @onclick="LoadTimesheets">Filter</button>
+    </div>
+</div>
+
+@code {
+    private List<TimesheetModel> timesheets = new();
+    private DateTime? filterFrom = DateTime.Now.AddDays(-30);
+    private DateTime? filterTo = DateTime.Now;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTimesheets();
+    }
+
+    private async Task LoadTimesheets()
+    {
+        timesheets = await TimesheetService.GetMyTimesheetsAsync(filterFrom, filterTo);
+    }
+
+    private void Edit(Guid id)
+    {
+        Navigation.NavigateTo($"/timesheet/edit/{id}");
+    }
+
+    private async Task Delete(Guid id)
+    {
+        if (await TimesheetService.DeleteTimesheetAsync(id))
+        {
+            await LoadTimesheets();
+        }
+    }
+}
+
+
+
+@* <h3>My Timesheets</h3>
+
+<div class="mb-3">
+    <a href="/timesheet/create" class="btn btn-primary">Add Timesheet Entry</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="mb-2">
+            <label>Date Range: </label>
+            <input type="date" @bind="filterFrom" /> – <input type="date" @bind="filterTo" />
+            <button class="btn btn-sm btn-primary" @onclick="LoadTimesheets">Filter</button>
+        </div>
+        <table class="table table-striped">
+            <thead>
+                <tr><th>Date</th><th>Project</th><th>Task Description</th><th>Hours</th><th>Approved</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var ts in timesheets)
+                {
+                    <tr>
+                        <td>@ts.Date.ToString("yyyy-MM-dd")</td>
+                        <td>@ts.ProjectName</td>
+                        <td>@ts.TaskDescription</td>
+                        <td>@ts.HoursWorked</td>
+                        <td>@(ts.IsApproved ? "Yes" : "No")</td>
+                        <td>
+                            @if (!ts.IsApproved)
+                            {
+                                <button class="btn btn-sm btn-warning" @onclick="() => Edit(ts.Id)">Edit</button>
+                                <button class="btn btn-sm btn-danger" @onclick="() => Delete(ts.Id)">Delete</button>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Locked</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div> *@

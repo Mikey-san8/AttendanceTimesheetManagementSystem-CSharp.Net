@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="ATSM.API/ATSM.API.csproj" Id="b15ecbe1-0301-4f73-bd1c-2ce3063dfd1b" />
+  <Project Path="ATSM.Application/ATSM.Application.csproj" Id="5b6862c5-fb5d-4b68-a8f4-e1d7fb0e4032" />
+  <Project Path="ATSM.Client/ATSM.Client.csproj" Id="b2f22b89-695e-4989-9b2c-b50e04133e52" />
+  <Project Path="ATSM.Domain/ATSM.Domain.csproj" Id="99849766-355b-4489-90e7-7097529572ad" />
+  <Project Path="ATSM.Infrastructure/ATSM.Infrastructure.csproj" Id="264f499f-d2af-4b81-a00b-f5adc2ffdaca" />
+  <Project Path="ATSM.Test/ATSM.Test.csproj" Id="d621e08f-ac1d-4139-b6f4-120893522c54" />
+</Solution>

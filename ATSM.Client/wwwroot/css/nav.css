@@ -1,0 +1,90 @@
+﻿.nav {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.nav-logo-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 30px 20px 20px 20px;
+}
+
+.nav-logo-icon {
+    color: var(--strong);
+}
+
+.nav-logo {
+    font-size: 1rem;
+    font-weight: bold;
+    letter-spacing: 0.2rem;
+}
+
+.nav-link {
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 12px 24px;
+    color: var(--text-secondary);
+    transition: color 0.2s ease;
+}
+
+    .nav-link:hover {
+        background-color: var(--bg-main);
+        color: var(--text-primary);
+    }
+
+    .nav-active {
+        color: var(--text-primary);
+    }
+
+.nav-avatar-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    margin-top: auto;
+    padding: 20px;
+}
+
+.nav-user-name-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.nav-user-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.nav-info-name {
+    font-size: 0.85rem;
+    font-weight: bold;
+    text-transform: capitalize;
+}
+
+.nav-info-role {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+/*Delete this later when production*/
+
+.image-placeholder {
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    background-color: var(--bg-main);
+}
+
+.nav-logout {
+    outline: none;
+    border: none;
+    background: none;
+    cursor: pointer;
+    width: fit-content;
+    margin-left: 0.6rem;
+}

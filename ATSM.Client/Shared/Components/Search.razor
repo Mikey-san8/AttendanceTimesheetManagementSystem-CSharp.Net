@@ -1,0 +1,62 @@
+﻿@implements IDisposable
+
+<link href="css/search.css" rel="stylesheet" />
+
+<div class="search-wrapper">
+    <LucideIcon Name="search" Size="16" Class="search-icon icon" />
+    <input class="search-input-box" 
+           placeholder="@Placeholder" 
+           @bind="searchInput" 
+           @oninput="OnSearchInput" />
+    <LucideIcon Name="x" Size="16" 
+                Class="@($"search-icon icon-x icon {(string.IsNullOrEmpty(searchInput) ? "" : "icon-visible")}")" 
+                @onclick="ClearSearch" />
+</div>
+
+@code {
+    [Parameter] public string Placeholder { get; set; } = "Search...";
+    [Parameter] public EventCallback<string> SearchTermChanged { get; set; }
+
+    private string searchInput = "";
+    private System.Timers.Timer? debouncer;
+
+    protected override void OnInitialized()
+    {
+        InitializeDebouncer();
+    }
+
+    private void InitializeDebouncer()
+    {
+        debouncer = new System.Timers.Timer(500);
+        debouncer.Elapsed += async (s, e) =>
+        {
+            await InvokeAsync(async () =>
+            {
+                await SearchTermChanged.InvokeAsync(searchInput);
+                StateHasChanged();
+            });
+        };
+        debouncer.AutoReset = false;
+    }
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        searchInput = e.Value?.ToString() ?? "";
+        debouncer?.Stop();
+        debouncer?.Start();
+    }
+
+    private async Task ClearSearch()
+    {
+        searchInput = "";
+        debouncer?.Stop();
+        await SearchTermChanged.InvokeAsync(searchInput);
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        debouncer?.Stop();
+        debouncer?.Dispose();
+    }
+}

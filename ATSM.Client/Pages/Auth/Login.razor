@@ -1,0 +1,63 @@
+﻿@page "/login"
+@layout AuthLayout
+
+@inject AuthClientService AuthService
+@inject NavigationManager Navigation
+@inject CustomAuthStateProvider AuthStateProvider
+
+<link href="css/auth.css" rel="stylesheet" />
+
+<div class="auth-container">
+    @* Optional, add the company's logo or own image and column it with the login form*@
+    <EditForm Model="@loginModel" OnValidSubmit="@HandleLogin">
+        <DataAnnotationsValidator />
+        <div class="auth-form">
+            <div class="auth-title-wrapper">
+                <LucideIcon Name="leaf" Size="42" Class="auth-icon" />
+                <label class="auth-title">Welcome to Timemasid</label>
+            </div>
+            <div class="auth-input">
+                <label for="email" class="auth-label">Email</label>
+                <InputText id="email" class="auth-input-box" placeholder="your-email@address.com" @bind-Value="loginModel.Email" required />
+                <ValidationMessage For="@(() => loginModel.Email)" />
+            </div>
+            <div class="auth-input">
+                <label for="password" class="auth-label">Password</label>
+                <InputText id="password" type="@(showPassword ? "text" : "password")" class="auth-input-box" placeholder="●●●●●●●●" @bind-Value="loginModel.Password" required />
+                <div class="auth-checkbox-wrapper">
+                    <InputCheckbox id="showPassword"
+                                   class="auth-checkbox"
+                                   @bind-Value="showPassword" />
+                    <label for="showPassword" class="auth-checkbox-label">Show Password</label>
+                    <a href="/forgot-password" class="auth-forgot">Reset Password?</a>
+                </div>
+                <ValidationMessage For="@(() => loginModel.Password)" />
+            </div>
+            <button type="submit" class="auth-button">Sign in</button>
+            <div class="auth-register-wrapper">
+                <span>Don't have an account?</span>
+                <a href="/register" class="auth-link">Register</a>
+            </div>
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    private LoginModel loginModel = new();
+    private string errorMessage = "";
+    private bool showPassword = false;
+
+    private async Task HandleLogin()
+    {
+        var result = await AuthService.LoginAsync(loginModel);
+        if (result.Success)
+        {
+            await AuthStateProvider.NotifyUserAuthentication(result.AccessToken!);
+            Navigation.NavigateTo("/", true);
+        }
+        else
+        {
+            errorMessage = result.Message;
+        }
+    }
+}

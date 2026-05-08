@@ -1,0 +1,28 @@
+﻿.search-wrapper {
+    display: flex;
+    align-items: center;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 0;
+    overflow: hidden;
+}
+
+.search-input-box {
+    outline: none;
+    border: none;
+    background: none;
+    width: 100%;
+}
+
+.search-icon {
+    margin: 0 0.8rem;
+}
+
+.icon-x {
+    opacity: 0.4;
+}
+
+.icon-visible {
+    opacity: 1;
+}

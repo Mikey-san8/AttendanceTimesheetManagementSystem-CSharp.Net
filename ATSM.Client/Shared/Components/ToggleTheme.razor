@@ -1,0 +1,39 @@
+﻿@inject ThemeClientService ThemeService
+@implements IDisposable
+
+<link href="css/toggletheme.css" rel="stylesheet" />
+
+<div class="theme-toggle" @onclick="HandleToggle">
+    <div class="toggle-track">
+        <LucideIcon Name="sun" Size="16" Class="icon" />
+        <LucideIcon Name="moon" Size="16" Class="icon" />
+        <div class="toggle-thumb @(currentTheme == "dark" ? "dark" : "")"></div>
+    </div>
+</div>
+
+@code {
+    private string currentTheme = "light";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ThemeService.InitializeAsync();
+        currentTheme = ThemeService.GetCurrentTheme();
+        ThemeService.OnThemeChanged += OnThemeChanged;
+    }
+
+    private async Task HandleToggle()
+    {
+        await ThemeService.ToggleThemeAsync();
+    }
+
+    private async void OnThemeChanged()
+    {
+        currentTheme = ThemeService.GetCurrentTheme();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        ThemeService.OnThemeChanged -= OnThemeChanged;
+    }
+}

@@ -1,0 +1,33 @@
+﻿<link href="css/sortcolumn.css" rel="stylesheet" />
+
+<th class="sortable-header @(SortColumnName == Column ? "active" : "")" @onclick="OnSortClick">
+    <div class="sort-header-content">
+        @DisplayName
+        @if (SortColumnName == Column)
+        {
+            <LucideIcon Name="@(SortDirection == "asc" ? "chevron-up" : "chevron-down")" Size="14" Class="sort-icon icon" />
+        }
+        else
+        {
+            <LucideIcon Name="chevrons-up-down" Size="14" Class="sort-icon icon inactive" />
+        }
+    </div>
+</th>
+
+@code {
+    [Parameter] public string Column { get; set; } = string.Empty;
+    [Parameter] public string DisplayName { get; set; } = string.Empty;
+    [Parameter] public string? SortColumnName { get; set; }
+    [Parameter] public string SortDirection { get; set; } = "asc";
+    [Parameter] public EventCallback<(string sortColumn, string sortDirection)> OnSortChanged { get; set; }
+
+    private async Task OnSortClick()
+    {
+        string newDirection = "asc";
+        if (SortColumnName == Column)
+        {
+            newDirection = SortDirection == "asc" ? "desc" : "asc";
+        }
+        await OnSortChanged.InvokeAsync((Column, newDirection));
+    }
+}

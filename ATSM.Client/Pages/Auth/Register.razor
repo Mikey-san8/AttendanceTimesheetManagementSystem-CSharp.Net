@@ -1,0 +1,66 @@
+﻿@page "/register"
+@layout AuthLayout
+
+@inject AuthClientService AuthService
+@inject NavigationManager Navigation
+@inject CustomAuthStateProvider AuthStateProvider
+
+<link href="css/auth.css" rel="stylesheet" />
+
+<div class="auth-container">
+    <EditForm Model="@registerModel" OnValidSubmit="@HandleRegister">
+        <DataAnnotationsValidator />
+        <div class="auth-form">
+            <label class="auth-title">Create new account</label>
+            <div class="auth-input">
+                <label for="firstName" class="auth-label">First Name</label>
+                <InputText id="firstName" class="auth-input-box" placeholder="e.g. Juan" @bind-Value="registerModel.FirstName" />
+                <ValidationMessage For="@(() => registerModel.FirstName)" />
+            </div>
+            <div class="auth-input">
+                <label for="lastName" class="auth-label">Last Name</label>
+                <InputText id="lastName" class="auth-input-box" placeholder="e.g. Dela Cruz" @bind-Value="registerModel.LastName" />
+                <ValidationMessage For="@(() => registerModel.LastName)" />
+            </div>
+            <div class="auth-input">
+                <label for="email" class="auth-label">Email</label>
+                <InputText id="email" class="auth-input-box" placeholder="example-email@address.com" @bind-Value="registerModel.Email" />
+                <ValidationMessage For="@(() => registerModel.Email)" />
+            </div>
+            <div class="auth-input">
+                <label for="password" class="auth-label">Password</label>
+                <InputText id="password" type="password" class="auth-input-box" placeholder="Minimum of 6 characters, 1 uppercase" @bind-Value="registerModel.Password" />
+                <ValidationMessage For="@(() => registerModel.Password)" />
+            </div>
+            <div class="auth-input">
+                <label for="confirmPassword" class="auth-label">Confirm Password</label>
+                <InputText id="confirmPassword" type="password" class="auth-input-box" placeholder="Re-enter your password" @bind-Value="registerModel.ConfirmPassword" />
+                <ValidationMessage For="@(() => registerModel.ConfirmPassword)" />
+            </div>
+            <button type="submit" class="auth-button">Sign up</button>
+            <div class="auth-register-wrapper">
+                <span>Already have an account?</span>
+                <a href="/login" class="auth-link">Sign in</a>
+            </div>
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    private RegisterModel registerModel = new();
+    private string errorMessage = "";
+
+    private async Task HandleRegister()
+    {
+        var result = await AuthService.RegisterAsync(registerModel);
+        if (result.Success)
+        {
+            await AuthStateProvider.NotifyUserAuthentication(result.AccessToken!);
+            Navigation.NavigateTo("/", true);
+        }
+        else
+        {
+            errorMessage = result.Message;
+        }
+    }
+}

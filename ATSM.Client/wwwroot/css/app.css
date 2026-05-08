@@ -1,0 +1,51 @@
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+}
+
+* {
+    font-size: 0.85rem;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+input,
+select,
+button {
+    color: var(--text-primary);
+    outline: none;
+}
+
+select,
+button {
+    cursor: pointer;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+}
+
+img {
+    user-select: none;
+}
+
+.icon {
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+    -webkit-appearance: none;
+    display: none;
+}
+
+h1 {
+    font-size: 1.2rem;
+    font-weight: bold;
+    margin-left: 4px;
+}

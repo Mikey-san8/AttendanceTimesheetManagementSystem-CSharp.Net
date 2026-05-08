@@ -1,0 +1,49 @@
+﻿.employee-container {
+    height: 100%;
+    overflow: hidden;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.employee-filter-container {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+}
+
+.employee-btn-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.employee-date-picker {
+    display: flex;
+    background-color: aqua;
+    width: 0 !important;
+    white-space: nowrap;
+}
+
+    .employee-date-picker .mud-input-control {
+        width: fit-content !important;
+        flex: 0 0 auto;
+        display: inline-flex;
+    }
+
+    .employee-date-picker .mud-input-control-input-container {
+        width: fit-content !important;
+    }
+
+.employee-btn-role,
+.employee-btn-action {
+    background-color: var(--bg-main);
+    padding: 0.6rem 0.8rem;
+}
+
+.employee-status-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}

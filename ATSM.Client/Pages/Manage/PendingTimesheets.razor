@@ -1,0 +1,64 @@
+﻿@page "/pending-timesheets"
+
+@inject ManageClientService ManageService
+@inject NavigationManager Navigation
+
+@attribute [Authorize(Roles = "Admin,Manager")]
+
+<h3>Pending Timesheet Approvals</h3>
+
+@if (pendingList == null)
+{
+    <p>Loading...</p>
+}
+else if (!pendingList.Any())
+{
+    <div class="alert alert-info">No pending timesheets</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr><th>Employee</th><th>Date</th><th>Project</th><th>Task</th><th>Hours</th><th>Submitted</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var ts in pendingList)
+            {
+                <tr>
+                    <td>@ts.UserName</td>
+                    <td>@ts.Date.ToString("yyyy-MM-dd")</td>
+                    <td>@ts.ProjectName</td>
+                    <td>@ts.TaskDescription</td>
+                    <td>@ts.HoursWorked</td>
+                    <td>@ts.CreatedAt.ToString("yyyy-MM-dd")</td>
+                    <td>
+                        <button class="btn btn-sm btn-success" @onclick="() => Approve(ts.Id)">Approve</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<PendingTimesheetModel>? pendingList;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPending();
+    }
+
+    private async Task LoadPending()
+    {
+        pendingList = await ManageService.GetPendingTimesheetsAsync();
+    }
+
+    private async Task Approve(Guid id)
+    {
+        var success = await ManageService.ApproveTimesheetAsync(id);
+        if (success)
+        {
+            await LoadPending();
+        }
+    }
+}

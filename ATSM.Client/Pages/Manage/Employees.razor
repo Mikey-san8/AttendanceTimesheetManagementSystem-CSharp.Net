@@ -1,0 +1,199 @@
+﻿@page "/employees"
+
+@inject ManageClientService ManageService
+
+@attribute [Authorize(Roles = "Admin,Manager")]
+
+<link href="css/employee.css" rel="stylesheet" />
+
+<div class="employee-container">
+    @if (isLoading)
+    {
+        <SkeletonPage />
+    }
+    else
+    {
+        <div class="employee-filter-container">
+            <h1>Employee Management</h1>
+            <div class="employee-btn-wrapper">
+                <LucideIcon Name="funnel" Size="16" Class="icon" />
+                <LucideIcon Name="download" Size="16" Class="icon" />
+                <Search Placeholder="Search Employee" SearchTermChanged="OnSearchChanged" />
+            </div>
+        </div>
+        @if (users.Count == 0)
+        {
+            <div>No employees records found.</div>
+        }
+        else
+        {
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Email</th>
+                            <th>First Name</th>
+                            <th>Last Name</th>
+                            <th>Created Date</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var (record, index) in users.Select((r, i) => (r, i)))
+                        {
+                            <tr>
+                                <td>@((currentPage - 1) * pageSize + index + 1)</td>
+                                <td>@record.Email</td>
+                                <td>@record.FirstName</td>
+                                <td>@record.LastName</td>
+                                <td>@record.CreatedAt.ToString("MMM dd yyyy")</td>
+                                <td>
+                                    <select class="employee-btn-role" @bind="record.CurrentRole" @bind:after="() => OnAssignRole(record)">
+                                        @foreach (var role in allRoles)
+                                        {
+                                            <option value="@role">@role</option>
+                                        }
+                                    </select>
+                                </td>
+                                <td>
+                                    <div class="employee-status-wrapper">
+                                        @if (record.IsActive)
+                                        {
+                                            <LucideIcon Name="circle-check" Size="18" Color="#10b981" />
+                                            <span>Active</span>
+                                        }
+                                        else
+                                        {
+                                            <LucideIcon Name="circle-x" Size="18" Color="#ef4444" />
+                                            <span>Inactive</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (record.IsActive)
+                                    {
+                                        <button class="employee-btn-action" @onclick="() => ToggleUserStatus(record)">
+                                            Deactivate
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button class="employee-btn-action" @onclick="() => ToggleUserStatus(record)">
+                                            Activate
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (totalCount > 0)
+        {
+            <Pagination CurrentPage="@currentPage"
+                        PageSize="@pageSize"
+                        TotalCount="@totalCount"
+                        CurrentPageChanged="OnPageChanged"
+                        PageSizeChanged="OnPageSizeChanged" />
+        }
+    }
+</div>
+
+@code {
+    private List<UserModel> users = new();
+    private List<string> allRoles = new();
+
+    private bool isLoading = true;
+
+    private string search = string.Empty;
+
+    private int currentPage = 1;
+    private int pageSize = 20;
+    private int totalCount = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEmployee();
+    }
+
+    private async Task LoadEmployee()
+    {
+        isLoading = true;
+        try
+        {
+            var skip = (currentPage - 1) * pageSize;
+            (users, totalCount) = await ManageService.GetAllUsersAsync(search, skip, pageSize);
+            allRoles = await ManageService.GetAllRolesAsync();
+            foreach (var user in users)
+            {
+                user.CurrentRole = user.Roles.FirstOrDefault() ?? "Employee";
+            }
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OnSearchChanged(string term)
+    {
+        search = term;
+        currentPage = 1;
+        await LoadEmployee();
+    }
+
+    private async Task OnPageChanged(int page)
+    {
+        currentPage = page;
+        await LoadEmployee();
+    }
+
+    private async Task OnPageSizeChanged(int size)
+    {
+        pageSize = size;
+        currentPage = 1;
+
+        await LoadEmployee();
+    }
+
+    private async Task OnAssignRole(UserModel user)
+    {
+        if (user.Roles.Count > 0)
+        {
+            var currentRole = user.Roles[0];
+            if (currentRole == user.CurrentRole) return;
+            bool removed = await ManageService.RemoveRoleAsync(user.Id, currentRole);
+            if (!removed)
+            {
+                user.CurrentRole = currentRole;
+                return;
+            }
+        }
+        bool assigned = await ManageService.AssignRoleAsync(user.Id, user.CurrentRole);
+        if (assigned)
+        {
+            user.Roles = new List<string> { user.CurrentRole };
+        }
+        else
+        {
+            user.CurrentRole = user.Roles.FirstOrDefault() ?? "Employee";
+        }
+        StateHasChanged();
+    }
+
+    private async Task ToggleUserStatus(UserModel user)
+    {
+        bool success = user.IsActive
+            ? await ManageService.DeactivateUserAsync(Guid.Parse(user.Id))
+            : await ManageService.ActivateUserAsync(Guid.Parse(user.Id));
+        if (success)
+        {
+            user.IsActive = !user.IsActive;
+            StateHasChanged();
+        }
+    }
+}
