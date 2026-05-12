@@ -1,14 +1,15 @@
 ﻿.nav {
+    height: 100%;
     display: flex;
     flex-direction: column;
-    height: 100%;
+    gap: 0.4rem;
 }
 
 .nav-logo-wrapper {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 30px 20px 20px 20px;
+    gap: 0.8rem;
+    padding: 1.6rem;
 }
 
 .nav-logo-icon {
@@ -21,32 +22,48 @@
     letter-spacing: 0.2rem;
 }
 
+.nav-group-container {
+    display: flex;
+    flex-direction: column;
+}
+
+.nav-group-label {
+    font-size: 0.8rem;
+    user-select: none;
+    color: var(--text-secondary);
+    padding: 0.6rem 1.2rem;
+}
+
 .nav-link {
     text-decoration: none;
     display: flex;
     align-items: center;
     gap: 1rem;
-    padding: 12px 24px;
+    padding: 0.8rem 1.6rem;
     color: var(--text-secondary);
     transition: color 0.2s ease;
 }
 
     .nav-link:hover {
         background-color: var(--bg-main);
-        color: var(--text-primary);
     }
 
-    .nav-active {
-        color: var(--text-primary);
-    }
+.nav-active {
+    color: var(--text-primary);
+}
+
+.nav-avatar-container {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    padding: 1.4rem;
+    margin-top: auto;
+}
 
 .nav-avatar-wrapper {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    margin-top: auto;
-    padding: 20px;
+    gap: 0.6rem;
 }
 
 .nav-user-name-wrapper {
@@ -86,5 +103,10 @@
     background: none;
     cursor: pointer;
     width: fit-content;
-    margin-left: 0.6rem;
+}
+
+.divider {
+    height: 0.01rem;
+    background-color: var(--border);
+    flex-shrink: 0;
 }

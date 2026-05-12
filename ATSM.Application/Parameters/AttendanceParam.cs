@@ -1,13 +1,26 @@
-﻿namespace ATSM.Application.Parameters
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace ATSM.Application.Parameters
 {
-    public class AttendanceParam
+    public class AttendanceParam : FilterParam
     {
-        public DateTime? From { get; set; }
-        public DateTime? To { get; set; }
-        public string? Search { get; set; }
-        public int Skip { get; set; } = 0;
-        public int Take { get; set; } = 20;
-        public string? SortColumn { get; set; }
-        public string? SortDirection { get; set; } = "desc";
+        public DateTime? ClockInFrom { get; set; }
+        public DateTime? ClockInTo { get; set; }
+
+        public DateTime? ClockOutFrom { get; set; }
+        public DateTime? ClockOutTo { get; set; }
+
+        public DateTime? BreakStartFrom { get; set; }
+        public DateTime? BreakStartTo { get; set; }
+
+        public DateTime? BreakEndFrom { get; set; }
+        public DateTime? BreakEndTo { get; set; }
+
+        public decimal? MinDuration { get; set; }
+        public decimal? MaxDuration { get; set; }
+
+        public string Status { get; set; } = string.Empty;
     }
 }

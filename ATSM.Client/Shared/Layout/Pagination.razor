@@ -1,0 +1,103 @@
+﻿<div class="pagination-wrapper">
+
+    <span>Page @State.CurrentPage of @TotalPages</span>
+
+    <div class="pagination-buttons">
+
+        <button class="btn-page"
+                disabled="@(State.CurrentPage == 1)"
+                @onclick="() => ChangePage(State.CurrentPage - 1)">
+            <LucideIcon Name="chevron-left" Size="16" Class="icon" />
+        </button>
+
+        @foreach (var p in GetDisplayedPages())
+        {
+            if (p == State.CurrentPage)
+            {
+                <span class="btn-page active">@p</span>
+            }
+            else
+            {
+                <button class="btn-page"
+                        @onclick="() => ChangePage(p)">
+                    @p
+                </button>
+            }
+        }
+
+        <button class="btn-page"
+                disabled="@(State.CurrentPage == TotalPages)"
+                @onclick="() => ChangePage(State.CurrentPage + 1)">
+            <LucideIcon Name="chevron-right" Size="16" Class="icon" />
+        </button>
+
+    </div>
+
+    <div class="pagination-total-display">
+        <select value="@State.PageSize" @onchange="HandlePageSizeChanged">
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+        </select>
+
+        <span>/page</span>
+    </div>
+
+</div>
+
+@code {
+
+    [Parameter] public PaginationState State { get; set; } = default!;
+
+    [Parameter] public EventCallback<int> CurrentPageChanged { get; set; }
+
+    [Parameter] public EventCallback<int> PageSizeChanged { get; set; }
+
+    private int TotalPages => (int)Math.Ceiling((double)State.TotalCount / State.PageSize);
+
+    private async Task ChangePage(int page)
+    {
+        if (page < 1 || page > TotalPages)
+            return;
+
+        await CurrentPageChanged.InvokeAsync(page);
+    }
+
+    private async Task HandlePageSizeChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var size))
+        {
+            await PageSizeChanged.InvokeAsync(size);
+        }
+    }
+
+    private List<int> GetDisplayedPages()
+    {
+        const int maxButtons = 10;
+
+        var pages = new List<int>();
+
+        if (TotalPages <= maxButtons)
+        {
+            for (int i = 1; i <= TotalPages; i++)
+                pages.Add(i);
+
+            return pages;
+        }
+
+        int half = maxButtons / 2;
+
+        int start = Math.Max(1, State.CurrentPage - half);
+
+        int end = Math.Min(TotalPages, start + maxButtons - 1);
+
+        if (end - start + 1 < maxButtons)
+            start = Math.Max(1, end - maxButtons + 1);
+
+        for (int i = start; i <= end; i++)
+            pages.Add(i);
+
+        return pages;
+    }
+}

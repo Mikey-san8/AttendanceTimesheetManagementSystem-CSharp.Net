@@ -1,0 +1,156 @@
+﻿@page "/attendance"
+
+@inject AttendanceClientService AttendanceService
+@inject NavigationManager Navigation
+
+@attribute [Authorize(Roles = "Admin,Manager")]
+
+<div class="container">
+    <h1>All Attendances</h1>
+    <div class="filter-container">
+        <div class="filter-content">
+            <Tooltip Text="Export Selected">
+                <LucideIcon Name="download" Size="16" Class=@($"icon {(selectedIds.Count > 0 ? "active" : "inactive")}") @onclick='() => ExportData("selected")' />
+            </Tooltip>
+            <Tooltip Text="Delete Selected">
+                <LucideIcon Name="trash-2" Size="16" Class=@($"icon {(selectedIds.Count > 0 ? "active" : "inactive")}") @onclick="DeleteSelected" />
+            </Tooltip>
+            <Tooltip Text="Clear Selection">
+                <LucideIcon Name="x" Size="16" Class=@($"icon {(selectedIds.Count > 0 ? "active" : "inactive")}") @onclick="() => selectedIds.Clear()" />
+            </Tooltip>
+            @if (isExporting)
+            {
+                <LucideIcon Name="loader" Size="16" Class="icon spin" />
+            }
+        </div>
+        <div class="filter-content">
+            <div class="filter-popover-wrapper">
+                <LucideIcon Name="funnel" Size="16" Class="icon" @onclick="() => showFilter = !showFilter" />
+                @if (showFilter)
+                {
+                    <AttendanceFilter Filter="filter" FilterState="filterState" Handler="filterReload" OnApplied="() => showFilter = false" />
+                }
+            </div>
+            <Tooltip Text="Export All">
+                <LucideIcon Name="download" Size="16" Class="icon" @onclick="() => ExportData()" />
+            </Tooltip>
+            <div>
+                <Search Placeholder="Search Employee" SearchTermChanged="paginationReload.SearchAsync" />
+            </div>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <BouncePage />
+    }
+    else
+    {
+        <AttendanceTable TItem="AttendanceModel"
+                         Items="attendanceRecords"
+                         State="state"
+                         ShowCheckbox="true"
+                         SelectedIds="selectedIds"
+                         SelectedIdsChanged="ids => selectedIds = ids"
+                         GetId="x => x.Id"
+                         GetFirstName="x => x.FirstName"
+                         GetLastName="x => x.LastName"
+                         GetEmail="x => x.Email"
+                         GetDate="x => x.Date"
+                         GetClockIn="x => x.ClockInTime"
+                         GetClockOut="x => x.ClockOutTime"
+                         GetBreakStart="x => x.BreakStartTime"
+                         GetBreakEnd="x => x.BreakEndTime"
+                         GetStatus="x => x.Status"
+                         GetDuration="x => x.Duration"
+                         OnSortChanged="paginationReload.SortAsync"
+                         OnRefresh="LoadAttendance"
+                         OnRowDoubleClick='(record) => Navigation.NavigateTo($"/attendance/{record.UserId}/{record.Id}", forceLoad: true)'
+                         OnSelectionChanged="() => StateHasChanged()" />
+
+        @if (state.TotalCount > 0)
+        {
+            <Pagination State="state"
+                        CurrentPageChanged="paginationReload.ChangePageAsync"
+                        PageSizeChanged="paginationReload.ChangePageSizeAsync" />
+        }
+    }
+</div>
+
+@code {
+    private List<AttendanceModel> attendanceRecords = new();
+    private PaginationState state = new() { SortColumn = "Date", SortDirection = "desc" };
+    private PaginationFilter filter = new();
+    private PaginationFilterState filterState = new();
+    private TablePaginationHandler paginationReload = default!;
+    private TableFilterHandler filterReload = default!;
+
+    private bool isLoading = true;
+    private bool isExporting = false;
+
+    private bool showFilter = false;
+
+    private HashSet<Guid> selectedIds = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        paginationReload = new TablePaginationHandler(state, LoadAttendance);
+        filterReload = new TableFilterHandler(filter, LoadAttendance);
+
+        await LoadAttendance();
+    }
+
+    private async Task LoadAttendance()
+    {
+        try
+        {
+            var param = new AttendanceParam
+            {
+                From = filter.From,
+                To = filter.To,
+                SearchTerm = state.SearchTerm,
+                Skip = state.Skip,
+                Take = state.PageSize,
+                SortColumn = state.SortColumn,
+                SortDirection = state.SortDirection,
+                ClockInFrom = filter.ClockInFrom,
+                ClockInTo = filter.ClockInTo,
+                ClockOutFrom = filter.ClockOutFrom,
+                ClockOutTo = filter.ClockOutTo,
+                BreakStartFrom = filter.BreakStartFrom,
+                BreakStartTo = filter.BreakStartTo,
+                BreakEndFrom = filter.BreakEndFrom,
+                BreakEndTo = filter.BreakEndTo,
+                MinDuration = filter.MinDuration,
+                MaxDuration = filter.MaxDuration,
+                Status = filter.Status
+            };
+            (attendanceRecords, state.TotalCount) = await AttendanceService.GetAllAttendanceAsync(param);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ExportData(string exportData = "all")
+    {
+        isExporting = true;
+        if(exportData.Equals("all"))
+        {
+            await Task.Delay(1000);
+            Console.WriteLine("Exported All");
+        }
+        else
+        {
+            await Task.Delay(1000);
+            Console.WriteLine("Exported Selected");
+        }
+        isExporting = false;
+    }
+
+    private async Task DeleteSelected()
+    {
+        // to implement
+    }
+}

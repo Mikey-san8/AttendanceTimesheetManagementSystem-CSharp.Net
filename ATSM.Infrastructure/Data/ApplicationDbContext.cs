@@ -47,8 +47,9 @@ namespace ATSM.Infrastructure.Data
             builder.Entity<Timesheet>(entity =>
             {
                 entity.HasIndex(t => new { t.UserId, t.Date });
-                entity.Property(t => t.HoursWorked)
+                entity.Property(t => t.Duration)
                       .HasPrecision(18, 2); // 18 total digits, 2 decimal places
+                entity.HasQueryFilter(t => !t.IsDeleted);
             });
 
             // Configure Attendance entity

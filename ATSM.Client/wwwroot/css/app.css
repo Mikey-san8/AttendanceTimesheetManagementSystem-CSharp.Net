@@ -9,7 +9,7 @@ html, body {
 }
 
 * {
-    font-size: 0.85rem;
+    font-size: .85rem;
 }
 
 *, *::before, *::after {
@@ -28,24 +28,63 @@ button {
     cursor: pointer;
     border-radius: 6px;
     border: 1px solid var(--border);
+    background-color: var(--bg-surface);
+}
+
+select {
+    padding: .25rem;
 }
 
 img {
     user-select: none;
 }
 
+/* Lucide Icons */
 .icon {
     color: var(--text-primary);
     cursor: pointer;
 }
 
-input[type="date"]::-webkit-calendar-picker-indicator {
-    -webkit-appearance: none;
-    display: none;
+.btn {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .45rem 1rem;
+}
+
+    .btn.inactive,
+    .icon.inactive {
+        opacity: .1;
+        pointer-events: none;
+    }
+
+    .btn.active,
+    .icon.active {
+        opacity: 1;
+    }
+
+input[type="checkbox"] {
+    cursor: pointer;
+    accent-color: var(--strong);
+    width: 1rem;
+    height: 1rem;
+    border-radius: 6px;
+}
+
+h1, h2, h3 {
+    font-weight: bold;
+    margin: 0;
+    padding: 0;
 }
 
 h1 {
-    font-size: 1.2rem;
-    font-weight: bold;
-    margin-left: 4px;
+    font-size: 1rem;
+}
+
+h2 {
+    font-size: .9rem;
+}
+
+h3 {
+    font-size: .8rem;
 }

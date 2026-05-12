@@ -1,0 +1,76 @@
+﻿@inject NavigationManager Navigation
+
+@implements IDisposable
+
+<div class="breadcrumb">
+    <LucideIcon Name="house" Size="16" Class="icon" />
+    <LucideIcon Name="dot" Size="24" Class="icon" />
+    <a href="/">Home</a>
+    <LucideIcon Name="dot" Size="24" Class="icon" />
+    <span>@currentPage</span>
+</div>
+<div class="toolbar">
+    @if (showDrawer)
+    {
+        <Drawer OnClose="CloseDrawer" />
+    }
+    <LucideIcon Name="search" Size="16" Class="icon" @onclick="() => showDrawer = !showDrawer" />
+    <div class="icon-relative">
+        <LucideIcon Name="bell" Size="16" Class="icon" />
+        <span class="icon-counter">14</span>
+    </div>
+    <ToggleTheme />
+</div>
+
+@code {
+    private string currentPage = string.Empty;
+
+    private bool showDrawer = false;
+
+    protected override void OnInitialized()
+    {
+        UpdatePageTitle(Navigation.Uri);
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        UpdatePageTitle(e.Location);
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void UpdatePageTitle(string uri)
+    {
+        var path = new Uri(uri).AbsolutePath.ToLower();
+
+        currentPage = path switch
+        {
+            "/dashboard" => "Overview",
+            "/attendance" => "Attendance",
+            "/employee" => "Employee",
+            "/timesheet" => "Timesheet",
+            _ => GetTimeBasedGreeting()
+        };
+    }
+
+    private string GetTimeBasedGreeting()
+    {
+        var hour = DateTime.Now.Hour;
+        return hour switch
+        {
+            >= 5 and < 12 => "Good morning!",
+            >= 12 and < 18 => "Good afternoon!",
+            _ => "Good evening!"
+        };
+    }
+
+    private void CloseDrawer()
+    {
+        showDrawer = false;
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

@@ -5,6 +5,7 @@ using ATSM.Client.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.JSInterop;
+using Soenneker.Blazor.Floating.Tooltips.Registrars;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
@@ -19,6 +20,9 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredServ
 
 // Register Theme service
 builder.Services.AddScoped<ThemeClientService>();
+
+// Register Tooltip service
+builder.Services.AddFloatingTooltipAsScoped();
 
 // Plain client for authentication (no handler)
 builder.Services.AddHttpClient("AuthClient", client =>

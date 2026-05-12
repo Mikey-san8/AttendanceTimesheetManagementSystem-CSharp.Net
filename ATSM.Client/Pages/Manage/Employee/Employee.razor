@@ -1,0 +1,254 @@
+﻿@page "/employee"
+
+@inject ManageClientService ManageService
+
+@attribute [Authorize(Roles = "Admin,Manager")]
+
+<link href="css/employee.css" rel="stylesheet" />
+
+<div class="container">
+    <div class="filter-container">
+        <div class="filter-content">
+            <h1>Employee Management</h1>
+            <button class=@($"btn {(userSelection.SelectedCount > 0 ? "active" : "inactive")}") @onclick="async () => await ExportSelected()">
+                <LucideIcon Name="download" Size="16" Class="icon" />
+                Export
+            </button>
+            <LucideIcon Name="trash-2" Size="16" Class=@($"icon {(userSelection.SelectedCount > 0 ? "active" : "inactive")}") @onclick="async () => await DeleteSelected()" />
+        </div>
+        <div class="filter-wrapper">
+            <LucideIcon Name="funnel" Size="16" Class="icon" />
+            <LucideIcon Name="download" Size="16" Class="icon" />
+            <Search Placeholder="Search Employee" SearchTermChanged="OnSearchChanged" />
+        </div>
+    </div>
+    @if (isLoading)
+    {
+        <BouncePage />
+    }
+    else
+    {
+        @if (users.Count == 0)
+        {
+            <div>No employees records found.</div>
+        }
+        else
+        {
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" checked="@userSelection.IsAllSelected" @onchange="SelectAll" /></th>
+                            <th>ID</th>
+                            <SortColumn Column="Email"
+                                        DisplayName="Email"
+                                        SortColumnName="@state.SortColumn"
+                                        SortDirection="@state.SortDirection"
+                                        OnSortChanged="OnSortChanged" />
+                            <SortColumn Column="FirstName"
+                                        DisplayName="First Name"
+                                        SortColumnName="@state.SortColumn"
+                                        SortDirection="@state.SortDirection"
+                                        OnSortChanged="OnSortChanged" />
+                            <SortColumn Column="LastName"
+                                        DisplayName="Last Name"
+                                        SortColumnName="@state.SortColumn"
+                                        SortDirection="@state.SortDirection"
+                                        OnSortChanged="OnSortChanged" />
+                            <SortColumn Column="CreatedAt"
+                                        DisplayName="Created Date"
+                                        SortColumnName="@state.SortColumn"
+                                        SortDirection="@state.SortDirection"
+                                        OnSortChanged="OnSortChanged" />
+                            <SortColumn Column="Role"
+                                        DisplayName="Role"
+                                        SortColumnName="@state.SortColumn"
+                                        SortDirection="@state.SortDirection"
+                                        OnSortChanged="OnSortChanged" />
+                            <SortColumn Column="isActive"
+                                        DisplayName="Status"
+                                        SortColumnName="@state.SortColumn"
+                                        SortDirection="@state.SortDirection"
+                                        OnSortChanged="OnSortChanged" />
+                            <th class="action"><LucideIcon Name="rotate-ccw" Size="16" Class="icon" @onclick="async () => { isLoading = true; await LoadEmployee(); }" /></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var record in users)
+                        {
+                            <tr>
+                                <td><input type="checkbox" @bind="record.IsSelected" @bind:event="onchange" /></td>
+                                <td>@record.Id.ToString()[..5].ToUpper()</td>
+                                <td>@record.Email</td>
+                                <td>@record.FirstName</td>
+                                <td>@record.LastName</td>
+                                <td>@record.CreatedAt.ToString("MMM dd yyyy")</td>
+                                <td class="last">
+                                    <select class="employee-btn-role" @bind="record.CurrentRole" @bind:after="() => OnAssignRole(record)">
+                                        @foreach (var role in allRoles)
+                                        {
+                                            <option value="@role">@role</option>
+                                        }
+                                    </select>
+                                </td>
+                                <td class="last">
+                                    <div>
+                                        @if (record.IsActive)
+                                        {
+                                            <LucideIcon Name="circle-check" Size="18" Color="var(--strong)" />
+                                            <span>Active</span>
+                                        }
+                                        else
+                                        {
+                                            <LucideIcon Name="circle-x" Size="18" Color="var(--danger)" />
+                                            <span>Inactive</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="action">
+                                    <LucideIcon Name="ellipsis-vertical" Size="16" Class="icon" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (state.TotalCount > 0)
+        {
+            <Pagination State="@state"
+                        CurrentPageChanged="OnPageChanged"
+                        PageSizeChanged="OnPageSizeChanged" />
+        }
+    }
+</div>
+
+@code {
+    private List<UserModel> users = new();
+    private List<string> allRoles = new();
+    private RowSelectionHandler<UserModel, string> userSelection => new(users, x => x.IsSelected, x => x.Id);
+    private PaginationState state = new() { SortColumn = "CreatedAt" };
+
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEmployee();
+    }
+
+    private async Task LoadEmployee()
+    {
+        try
+        {
+            var param = new FilterParam
+            {
+                SearchTerm = state.SearchTerm,
+                Skip = state.Skip,
+                Take = state.PageSize,
+                SortColumn = state.SortColumn,
+                SortDirection = state.SortDirection
+            };
+            (users, state.TotalCount) = await ManageService.GetAllUsersAsync(param);
+            allRoles = await ManageService.GetAllRolesAsync();
+            foreach (var user in users)
+            {
+                user.CurrentRole = user.Roles.FirstOrDefault() ?? "Employee";
+            }
+        }
+        finally
+        {
+            await Task.Delay(1000);
+            isLoading = false;
+        }
+    }
+
+    private async Task OnSearchChanged(string term)
+    {
+        state.SearchTerm = term;
+        state.CurrentPage = 1;
+
+        await LoadEmployee();
+    }
+
+    private async Task OnSortChanged((string column, string direction) sortInfo)
+    {
+        state.SortColumn = sortInfo.column;
+        state.SortDirection = sortInfo.direction;
+
+        await LoadEmployee();
+    }
+
+    private async Task OnPageChanged(int page)
+    {
+        state.CurrentPage = page;
+
+        await LoadEmployee();
+    }
+
+    private async Task OnPageSizeChanged(int size)
+    {
+        state.PageSize = size;
+        state.CurrentPage = 1;
+
+        await LoadEmployee();
+    }
+
+    private async Task OnAssignRole(UserModel user)
+    {
+        if (user.Roles.Count > 0)
+        {
+            var currentRole = user.Roles[0];
+            if (currentRole == user.CurrentRole) return;
+            bool removed = await ManageService.RemoveRoleAsync(user.Id, currentRole);
+            if (!removed)
+            {
+                user.CurrentRole = currentRole;
+                return;
+            }
+        }
+        bool assigned = await ManageService.AssignRoleAsync(user.Id, user.CurrentRole);
+        if (assigned)
+        {
+            user.Roles = new List<string> { user.CurrentRole };
+        }
+        else
+        {
+            user.CurrentRole = user.Roles.FirstOrDefault() ?? "Employee";
+        }
+        StateHasChanged();
+    }
+
+    private async Task OnUserStatus(UserModel user)
+    {
+        bool success = user.IsActive
+            ? await ManageService.DeactivateUserAsync(Guid.Parse(user.Id))
+            : await ManageService.ActivateUserAsync(Guid.Parse(user.Id));
+        if (success)
+        {
+            user.IsActive = !user.IsActive;
+            StateHasChanged();
+        }
+    }
+
+    private Task SelectAll(ChangeEventArgs e)
+    {
+        bool isChecked = (bool)e.Value!;
+
+        foreach (var record in users)
+        {
+            record.IsSelected = isChecked;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task ExportSelected()
+    {
+        
+    }
+
+    private async Task DeleteSelected()
+    {
+        
+    }
+}

@@ -1,0 +1,139 @@
+﻿@typeparam TItem
+
+@if (Items == null || !Items.Any())
+{
+    <div class="no-data">No attendance records found.</div>
+}
+else
+{
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    @if (ShowCheckbox)
+                    {
+                        <th>
+                            <input type="checkbox" checked="@IsSelectedAll" @onchange="ToggleSelectAll" />
+                        </th>
+                    }
+                    <th>ID</th>
+                    <SortColumn Column="Employee" DisplayName="Employee" SortColumnName="@State.SortColumn" SortDirection="@State.SortDirection" OnSortChanged="OnSortChanged" />
+                    <SortColumn Column="Date" DisplayName="Attendance Date" SortColumnName="@State.SortColumn" SortDirection="@State.SortDirection" OnSortChanged="OnSortChanged" />
+                    <SortColumn Column="ClockIn" DisplayName="Clock In" SortColumnName="@State.SortColumn" SortDirection="@State.SortDirection" OnSortChanged="OnSortChanged" />
+                    <SortColumn Column="ClockOut" DisplayName="Clock Out" SortColumnName="@State.SortColumn" SortDirection="@State.SortDirection" OnSortChanged="OnSortChanged" />
+                    <SortColumn Column="BreakStart" DisplayName="Break Start" SortColumnName="@State.SortColumn" SortDirection="@State.SortDirection" OnSortChanged="OnSortChanged" />
+                    <SortColumn Column="BreakEnd" DisplayName="Break End" SortColumnName="@State.SortColumn" SortDirection="@State.SortDirection" OnSortChanged="OnSortChanged" />
+                    <SortColumn Column="Status" DisplayName="Status" SortColumnName="@State.SortColumn" SortDirection="@State.SortDirection" OnSortChanged="OnSortChanged" />
+                    <SortColumn Column="Duration" DisplayName="Duration" SortColumnName="@State.SortColumn" SortDirection="@State.SortDirection" OnSortChanged="OnSortChanged" />
+                    <th class="action">
+                        <LucideIcon Name="rotate-ccw" Size="16" Class="icon" @onclick="OnRefresh" />
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Items)
+                {
+                    <tr @ondblclick="() => OnRowDoubleClick.InvokeAsync(item)">
+                        @if (ShowCheckbox)
+                        {
+                            <td>
+                                <input type="checkbox" checked="@SelectedIds.Contains(GetId(item))" @ondblclick:stopPropagation="true" @onchange="(e) => ToggleItem(item, e)" />
+                            </td>
+                        }
+                        <td>@(GetId(item).ToString()[..5].ToUpper())</td>
+                        <td>
+                            <div class="employee">
+                                <span class="employee-name">@GetFirstName(item) @GetLastName(item)</span>
+                                <span class="employee-email">@GetEmail(item)</span>
+                            </div>
+                        </td>
+                        <td>@GetDate(item).ToString("MMM dd yyyy")</td>
+                        <td>@(GetClockIn(item)?.ToLocalTime().ToString("hh:mm tt") ?? "-")</td>
+                        <td>@(GetClockOut(item)?.ToLocalTime().ToString("hh:mm tt") ?? "-")</td>
+                        <td>@(GetBreakStart(item)?.ToLocalTime().ToString("hh:mm tt") ?? "-")</td>
+                        <td>@(GetBreakEnd(item)?.ToLocalTime().ToString("hh:mm tt") ?? "-")</td>
+                        <td>@GetStatus(item)</td>
+                        <td>@FormatHours(GetDuration(item))</td>
+                        <td class="action">
+                            <LucideIcon Name="ellipsis-vertical" Size="16" Class="icon" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter] public List<TItem> Items { get; set; } = new();
+    [Parameter] public PaginationState State { get; set; } = new();
+    [Parameter] public bool ShowCheckbox { get; set; } = true;
+    [Parameter] public EventCallback<(string column, string direction)> OnSortChanged { get; set; }
+    [Parameter] public EventCallback OnRefresh { get; set; }
+    [Parameter] public EventCallback<TItem> OnRowDoubleClick { get; set; }
+    [Parameter] public EventCallback OnSelectionChanged { get; set; }
+
+    [Parameter] public HashSet<Guid> SelectedIds { get; set; } = new();
+    [Parameter] public EventCallback<HashSet<Guid>> SelectedIdsChanged { get; set; }
+
+    [Parameter] public Func<TItem, Guid> GetId { get; set; } = _ => Guid.Empty;
+    [Parameter] public Func<TItem, string> GetFirstName { get; set; } = _ => "";
+    [Parameter] public Func<TItem, string> GetLastName { get; set; } = _ => "";
+    [Parameter] public Func<TItem, string> GetEmail { get; set; } = _ => "";
+    [Parameter] public Func<TItem, DateTime> GetDate { get; set; } = _ => DateTime.MinValue;
+    [Parameter] public Func<TItem, DateTime?> GetClockIn { get; set; } = _ => null;
+    [Parameter] public Func<TItem, DateTime?> GetClockOut { get; set; } = _ => null;
+    [Parameter] public Func<TItem, DateTime?> GetBreakStart { get; set; } = _ => null;
+    [Parameter] public Func<TItem, DateTime?> GetBreakEnd { get; set; } = _ => null;
+    [Parameter] public Func<TItem, string> GetStatus { get; set; } = _ => "";
+    [Parameter] public Func<TItem, decimal> GetDuration { get; set; } = _ => 0;
+
+    private bool IsSelectedAll => Items.Any() && Items.All(x => SelectedIds.Contains(GetId(x)));
+    
+    private async Task ToggleSelectAll(ChangeEventArgs e)
+    {
+        bool isChecked = (bool)e.Value!;
+
+        foreach (var item in Items)
+        {
+            var id = GetId(item);
+
+            if (isChecked)
+            {
+                SelectedIds.Add(id);
+            }
+            else
+            {
+                SelectedIds.Remove(id);
+            }
+        }
+
+        await SelectedIdsChanged.InvokeAsync(SelectedIds);
+    }
+
+    private async Task ToggleItem(TItem item, ChangeEventArgs e)
+    {
+        bool isChecked = (bool)e.Value!;
+
+        var id = GetId(item);
+
+        if (isChecked)
+        {
+            SelectedIds.Add(id);
+        }
+        else
+        {
+            SelectedIds.Remove(id);
+        }
+
+        await SelectedIdsChanged.InvokeAsync(SelectedIds);
+    }
+
+    private string FormatHours(decimal totalHours)
+    {
+        var totalMinutes = (int)(totalHours * 60);
+        var hours = totalMinutes / 60;
+        var minutes = totalMinutes % 60;
+        return $"{hours} hr {minutes} min";
+    }
+}

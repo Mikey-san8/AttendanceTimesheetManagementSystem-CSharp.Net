@@ -1,0 +1,150 @@
+﻿@inject TimesheetClientService TimesheetService
+
+@if (isLoading)
+{
+    <BouncePage />
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Email</th>
+                <th>Timesheet Date</th>
+                <th>Task Name</th>
+                <th>Task Description</th>
+                <th class="last">Hours Worked</th>
+                <th class="action">Approve</th>
+                <th class="action">Reject</th>
+                <th class="action"><LucideIcon Name="rotate-ccw" Size="16" Class="icon" @onclick="async () => { isLoading = true; await LoadPending(); }" /></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var record in pendingRecord)
+            {
+                <tr>
+                    <td>@record.Id.ToString()[..5].ToUpper()</td>
+                    <td>@record.UserName</td>
+                    <td>@record.CreatedAt.ToString("MMM dd yyyy")</td>
+                    <td>@record.TaskName</td>
+                    <td>@record.TaskDescription</td>
+                    <td class="last">@((int)record.Duration) hrs</td>
+                    <td class="action">
+                        @if (approvingIds.Contains(record.Id))
+                        {
+                            <LucideIcon Name="loader-circle" Size="16" Class="icon spin" Color="var(--success)" />
+                        }
+                        else if (rejectingIds.Contains(record.Id))
+                        {
+                            <LucideIcon Name="ban" Size="16" Class="icon icon-disabled" Color="var(--text-primary)" />
+                        }
+                        else
+                        {
+                            <LucideIcon Name="thumbs-up" Size="16" Class="icon" Color="var(--success)"
+                                        @onclick="async () => await Approve(record)" />
+                        }
+                    </td>
+                    <td class="action">
+                        @if (rejectingIds.Contains(record.Id))
+                        {
+                            <LucideIcon Name="loader-circle" Size="16" Class="icon spin" Color="var(--danger)" />
+                        }
+                        else if (approvingIds.Contains(record.Id))
+                        {
+                            <LucideIcon Name="ban" Size="16" Class="icon icon-disabled" Color="var(--text-primary)" />
+                        }
+                        else
+                        {
+                            <LucideIcon Name="thumbs-down" Size="16" Class="icon" Color="var(--danger)"
+                                        @onclick="async () => await Reject(record)" />
+                        }
+                    </td>
+                    <td class="action"></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<TimesheetApprovalModel> pendingRecord = new();
+
+    private bool isLoading = true;
+
+    private HashSet<Guid> approvingIds = new();
+    private HashSet<Guid> rejectingIds = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPending();
+    }
+
+    private async Task LoadPending()
+    {
+        try
+        {
+            pendingRecord = await TimesheetService.GetPendingTimesheetsAsync();
+        }
+        finally
+        {
+            await Task.Delay(1000);
+
+            isLoading = false;
+        }
+    }
+
+    private async Task Approve(TimesheetApprovalModel approveRow)
+    {
+        if (approvingIds.Contains(approveRow.Id) || rejectingIds.Contains(approveRow.Id))
+            return;
+
+        approvingIds.Add(approveRow.Id);
+
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            var success = await TimesheetService.ApproveTimesheetAsync(approveRow.Id);
+            if (success)
+            {
+                await Task.Delay(1000);
+
+                pendingRecord.Remove(approveRow);
+            }
+        }
+        finally
+        {
+            approvingIds.Remove(approveRow.Id);
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task Reject(TimesheetApprovalModel rejectRow)
+    {
+        if (approvingIds.Contains(rejectRow.Id) || rejectingIds.Contains(rejectRow.Id))
+            return;
+
+        rejectingIds.Add(rejectRow.Id);
+
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            var success = await TimesheetService.RejectTimesheetAsync(rejectRow.Id);
+            if (success)
+            {
+                await Task.Delay(1000);
+
+                pendingRecord.Remove(rejectRow);
+            }
+        }
+        finally
+        {
+            rejectingIds.Remove(rejectRow.Id);
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+}
