@@ -1,0 +1,151 @@
+﻿@page "/attendance/{userId:guid}/{id:guid}"
+@using ATSM.Client.Models
+@using ATSM.Client.Shared
+@using ATSM.Client.Services
+@inject AttendanceClientService AttendanceService
+@inject NavigationManager Navigation
+
+<link href="css/detail.css" rel="stylesheet" />
+
+<div class="container">
+    <div class="detail-header">
+        <button class="btn" @onclick='() => Navigation.NavigateTo("/attendance")'>
+            <LucideIcon Name="chevron-left" Size="14" Class="icon" />
+            Back
+        </button>
+        <h1>Attendance Detail</h1>
+    </div>
+
+    @if (isLoading)
+    {
+        <BouncePage />
+    }
+    else if (attendanceById == null)
+    {
+        <div>Attendance record not found.</div>
+    }
+    else
+    {
+        <div class="detail-user">
+            <h2>@attendanceById.FirstName @attendanceById.LastName</h2>
+            <p>ID: @attendanceById.Id</p>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-card"><span class="label">Date</span><span class="value">@attendanceById.Date.ToString("MMMM dd, yyyy")</span></div>
+            <div class="detail-card"><span class="label">Status</span><span class="value">@attendanceById.Status</span></div>
+            <div class="detail-card"><span class="label">Clock In</span><span class="value">@(attendanceById.ClockInTime?.ToLocalTime().ToString("hh:mm tt") ?? "-")</span></div>
+            <div class="detail-card"><span class="label">Clock Out</span><span class="value">@(attendanceById.ClockOutTime?.ToLocalTime().ToString("hh:mm tt") ?? "-")</span></div>
+            <div class="detail-card"><span class="label">Break Start</span><span class="value">@(attendanceById.BreakStartTime?.ToLocalTime().ToString("hh:mm tt") ?? "-")</span></div>
+            <div class="detail-card"><span class="label">Break End</span><span class="value">@(attendanceById.BreakEndTime?.ToLocalTime().ToString("hh:mm tt") ?? "-")</span></div>
+            <div class="detail-card"><span class="label">Total Duration</span><span class="value">@FormatHours(attendanceById.Duration)</span></div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(attendanceById.Notes))
+        {
+            <div class="notes-card">
+                <span class="label">Notes</span>
+                <div class="notes-content">@attendanceById.Notes</div>
+            </div>
+        }
+
+        <div class="filter-container">
+            <h2>Other records for @attendanceById.FirstName @attendanceById.LastName</h2>
+            <div class="filter-content">
+                @if (isExporting)
+                {
+                    <LucideIcon Name="loader" Size="16" Class="icon spin" />
+                }
+                <LucideIcon Name="funnel" Size="16" Class="icon" />
+                <LucideIcon Name="download" Size="16" Class="icon" @onclick="ExportData" />
+            </div>
+        </div>
+
+        <AttendanceTable TItem="AttendanceModel"
+                         Items="attendanceByUser"
+                         State="state"
+                         ShowCheckbox="false"
+                         GetId="x => x.Id"
+                         GetFirstName="x => x.FirstName"
+                         GetLastName="x => x.LastName"
+                         GetEmail="x => x.Email"
+                         GetDate="x => x.Date"
+                         GetClockIn="x => x.ClockInTime"
+                         GetClockOut="x => x.ClockOutTime"
+                         GetBreakStart="x => x.BreakStartTime"
+                         GetBreakEnd="x => x.BreakEndTime"
+                         GetStatus="x => x.Status"
+                         GetDuration="x => x.Duration"
+                         OnSortChanged="reload.SortAsync"
+                         OnRefresh="LoadAttendance"
+                         OnRowDoubleClick='(record) => Navigation.NavigateTo($"/attendance/{record.UserId}/{record.Id}", forceLoad: true)' />
+
+        @if (state.TotalCount > 0)
+        {
+            <Pagination State="state"
+                        CurrentPageChanged="reload.ChangePageAsync"
+                        PageSizeChanged="reload.ChangePageSizeAsync" />
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public Guid UserId { get; set; }
+    [Parameter] public Guid Id { get; set; }
+
+    private AttendanceModel? attendanceById;
+    private List<AttendanceModel> attendanceByUser = new();
+    private PaginationState state = new() { SortColumn = "Date", SortDirection = "desc" };
+    private PaginationFilter filter = new();
+    private TablePaginationHandler reload = default!;
+
+    private bool isLoading = true;
+    private bool isExporting = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        reload = new TablePaginationHandler(state, LoadAttendance);
+
+        await LoadAttendance();
+    }
+
+    private async Task LoadAttendance()
+    {
+        try
+        {
+            attendanceById = await AttendanceService.GetByIdAsync(Id);
+            if (attendanceById == null) return;
+
+            var param = new AttendanceParam
+            {
+                From = filter.From = DateTime.Now.AddYears(-1),
+                To = filter.To = DateTime.Now,
+                SearchTerm = state.SearchTerm,
+                Skip = state.Skip,
+                Take = state.PageSize,
+                SortColumn = state.SortColumn,
+                SortDirection = state.SortDirection
+            };
+            (attendanceByUser, state.TotalCount) = await AttendanceService.GetByUserAsync(UserId, param);
+            attendanceByUser.RemoveAll(x => x.Id == Id);
+        }
+        finally { isLoading = false; }
+    }
+
+    private async Task ExportData()
+    {
+        isExporting = true;
+
+        await Task.Delay(1000);
+
+        isExporting = false;
+    }
+
+    private string FormatHours(decimal totalHours)
+    {
+        var totalMinutes = (int)(totalHours * 60);
+        var hours = totalMinutes / 60;
+        var minutes = totalMinutes % 60;
+        return $"{hours} hr {minutes} min";
+    }
+}

@@ -1,40 +1,44 @@
-﻿using System.Net.Http.Json;
-using ATSM.Client.Models.Timesheet;
+﻿using ATSM.Client.Models.Manage;
+using System.Net.Http.Json;
 
 namespace ATSM.Client.Services
 {
     public class TimesheetClientService(HttpClient httpClient)
     {
-        public async Task<List<TimesheetModel>> GetMyTimesheetsAsync(DateTime? from = null, DateTime? to = null)
+        public async Task<List<TimesheetApprovalModel>> GetAllTimesheetsAsync()
         {
-            var query = "";
-            if (from.HasValue && to.HasValue)
-                query = $"?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}";
-            else if (from.HasValue)
-                query = $"?from={from:yyyy-MM-dd}";
-            else if (to.HasValue)
-                query = $"?to={to:yyyy-MM-dd}";
-
-            return await httpClient.GetFromJsonAsync<List<TimesheetModel>>($"api/timesheet{query}") ?? [];
+            return await httpClient.GetFromJsonAsync<List<TimesheetApprovalModel>>("admin/timesheet/all") ?? [];
+        }
+        public async Task<List<TimesheetApprovalModel>> GetPendingTimesheetsAsync()
+        {
+            return await httpClient.GetFromJsonAsync<List<TimesheetApprovalModel>>("admin/timesheet/pending") ?? [];
         }
 
-        public async Task<TimesheetModel?> CreateTimesheetAsync(CreateTimesheetModel dto)
+        public async Task<List<TimesheetApprovalModel>> GetApprovedTimesheetsAsync()
         {
-            var response = await httpClient.PostAsJsonAsync("api/timesheet", dto);
-            response.EnsureSuccessStatusCode();
-            return await response.Content.ReadFromJsonAsync<TimesheetModel>();
+            return await httpClient.GetFromJsonAsync<List<TimesheetApprovalModel>>("admin/timesheet/approved") ?? [];
         }
 
-        public async Task<TimesheetModel?> UpdateTimesheetAsync(Guid id, UpdateTimesheetModel dto)
+        public async Task<List<TimesheetApprovalModel>> GetRejectedTimesheetsAsync()
         {
-            var response = await httpClient.PutAsJsonAsync($"api/timesheet/{id}", dto);
-            response.EnsureSuccessStatusCode();
-            return await response.Content.ReadFromJsonAsync<TimesheetModel>();
+            return await httpClient.GetFromJsonAsync<List<TimesheetApprovalModel>>("admin/timesheet/rejected") ?? [];
+        }
+
+        public async Task<bool> ApproveTimesheetAsync(Guid timesheetId)
+        {
+            var response = await httpClient.PostAsync($"admin/timesheet/approve/{timesheetId}", null);
+            return response.IsSuccessStatusCode;
+        }
+
+        public async Task<bool> RejectTimesheetAsync(Guid timesheetId)
+        {
+            var response = await httpClient.PostAsync($"admin/timesheet/reject/{timesheetId}", null);
+            return response.IsSuccessStatusCode;
         }
 
         public async Task<bool> DeleteTimesheetAsync(Guid id)
         {
-            var response = await httpClient.DeleteAsync($"api/timesheet/{id}");
+            var response = await httpClient.DeleteAsync($"admin/timesheet/{id}");
             return response.IsSuccessStatusCode;
         }
     }

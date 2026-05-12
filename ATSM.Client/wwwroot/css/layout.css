@@ -1,0 +1,40 @@
+﻿.auth-container {
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.main-container {
+    display: grid;
+    grid-template-areas:
+        "aside main";
+    grid-template-columns: 220px 1fr;
+    height: 100vh;
+}
+
+.header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0.8rem;
+}
+
+.aside {
+    grid-area: aside;
+    overflow-y: auto;
+    background-color: var(--bg-surface);
+    position: relative;
+    z-index: 1;
+}
+
+.main {
+    grid-area: main;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    z-index: 2;
+}

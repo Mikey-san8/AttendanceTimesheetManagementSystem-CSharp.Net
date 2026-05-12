@@ -1,0 +1,50 @@
+﻿@page "/timesheet"
+
+@attribute [Authorize(Roles = "Admin,Manager")]
+
+<link href="css/timesheet.css" rel="stylesheet" />
+
+<div class="container">
+    <div class="filter-container">
+        <h1>All Timesheets</h1>
+        <div class="filter-wrapper">
+            <LucideIcon Name="funnel" Size="16" Class="icon" />
+            <LucideIcon Name="download" Size="16" Class="icon" />
+            <Search Placeholder="Search Employee" />
+        </div>
+    </div>
+    <div class="tab-container">
+        <div class="tab-wrapper">
+            <div class="tab-items">
+                <label class="tab-item @(selectedTab == "Pending" ? "active" : "")" @onclick='() => HandleTab("Pending")'>Pending</label>
+                <label class="tab-item @(selectedTab == "Approved" ? "active" : "")" @onclick='() => HandleTab("Approved")'>Approved</label>
+                <label class="tab-item @(selectedTab == "Rejected" ? "active" : "")" @onclick='() => HandleTab("Rejected")'>Rejected</label>
+            </div>
+        </div>
+        <div class="table-container">
+            @switch (selectedTab)
+            {
+                case "Approved":
+                    <Approved />
+                    break;
+
+                case "Rejected":
+                    <Rejected />
+                    break;
+
+                default:
+                    <Pending />
+                    break;
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private string selectedTab = "Pending";
+
+    private async Task HandleTab(string table)
+    {
+        selectedTab = table;
+    }
+}

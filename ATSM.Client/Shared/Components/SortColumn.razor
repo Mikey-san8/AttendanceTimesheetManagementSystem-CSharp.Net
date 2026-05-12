@@ -1,6 +1,4 @@
-﻿<link href="css/sortcolumn.css" rel="stylesheet" />
-
-<th class="sortable-header @(SortColumnName == Column ? "active" : "")" @onclick="OnSortClick">
+﻿<th class="sortable-header @(SortColumnName == Column ? "active" : "")" @onclick="OnSortClick">
     <div class="sort-header-content">
         @DisplayName
         @if (SortColumnName == Column)

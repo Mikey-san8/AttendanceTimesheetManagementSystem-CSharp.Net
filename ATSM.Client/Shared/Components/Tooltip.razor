@@ -1,0 +1,12 @@
+﻿<FloatingTooltip Text="@Text" Placement="@Placement" ShowArrow="@ShowArrow" Interactive="@Interactive">
+    @ChildContent
+</FloatingTooltip>
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public RenderFragment? CustomContent { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public FloatingTooltipPlacement Placement { get; set; } = FloatingTooltipPlacement.Top;
+    [Parameter] public bool ShowArrow { get; set; } = true;
+    [Parameter] public bool Interactive { get; set; } = true;
+}

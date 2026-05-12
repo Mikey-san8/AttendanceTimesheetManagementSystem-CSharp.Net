@@ -9,6 +9,7 @@
         public bool IsActive { get; set; }
         public List<string> Roles { get; set; } = [];
         public string CurrentRole { get; set; } = string.Empty;
-        public DateTime CreatedAt { get; set; } 
+        public DateTime CreatedAt { get; set; }
+        public bool IsSelected { get; set; } = false;
     }
 }

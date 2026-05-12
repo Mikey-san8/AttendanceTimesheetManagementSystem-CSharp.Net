@@ -1,0 +1,295 @@
+﻿<div class="filter-popover">
+
+    <div class="filter-group">
+        <input type="checkbox" @bind="UseAttendanceDate" @bind:after="OnAttendanceToggle" />
+        <h3>Attendance Date</h3>
+    </div>
+
+    @if (UseAttendanceDate)
+    {
+        <Slider UseDateMode="true"
+                @bind-ValueMin="Filter.From"
+                @bind-ValueMax="Filter.To" />
+    }
+
+    <div class="filter-group">
+        <input type="checkbox" @bind="UseClockIn" @bind:after="OnClockInToggle" />
+        <h3>Clock In</h3>
+    </div>
+
+    @if (UseClockIn)
+    {
+        <Slider UseTimeMode="true"
+                @bind-ValueMin="Filter.ClockInFrom"
+                @bind-ValueMax="Filter.ClockInTo" />
+    }
+
+    <div class="filter-group">
+        <input type="checkbox" @bind="UseClockOut" @bind:after="OnClockOutToggle" />
+        <h3>Clock Out</h3>
+    </div>
+
+    @if (UseClockOut)
+    {
+        <Slider UseTimeMode="true"
+                @bind-ValueMin="Filter.ClockOutFrom"
+                @bind-ValueMax="Filter.ClockOutTo" />
+    }
+
+    <div class="filter-group">
+        <input type="checkbox" @bind="UseBreakStart" @bind:after="OnBreakStartToggle" />
+        <h3>Break Start</h3>
+    </div>
+
+    @if (UseBreakStart)
+    {
+        <Slider UseTimeMode="true"
+                @bind-ValueMin="Filter.BreakStartFrom"
+                @bind-ValueMax="Filter.BreakStartTo" />
+    }
+
+    <div class="filter-group">
+        <input type="checkbox" @bind="UseBreakEnd" @bind:after="OnBreakEndToggle" />
+        <h3>Break End</h3>
+    </div>
+
+    @if (UseBreakEnd)
+    {
+        <Slider UseTimeMode="true"
+                @bind-ValueMin="Filter.BreakEndFrom"
+                @bind-ValueMax="Filter.BreakEndTo" />
+    }
+
+    <div class="filter-group">
+        <input type="checkbox" @bind="UseDuration" @bind:after="OnDurationToggle" />
+        <h3>Duration</h3>
+    </div>
+
+    @if (UseDuration)
+    {
+        <Slider UnitLabel="hrs"
+                @bind-ValueMinInt="MinDurationInt"
+                @bind-ValueMaxInt="MaxDurationInt" />
+    }
+
+    <div class="filter-group">
+        <input type="checkbox" @bind="UseStatus" @bind:after="OnStatusToggle" />
+        <h3>Status</h3>
+    </div>
+
+    @if (UseStatus)
+    {
+        <div class="filter-select">
+            <select @bind="Filter.Status">
+                <option value="Present">Present</option>
+                <option value="Late">Late</option>
+                <option value="Absent">Absent</option>
+            </select>
+        </div>
+    }
+
+    <div class="filter-container">
+        <button class="filter-btn" @onclick="ApplyFilter">
+            <LucideIcon Name="funnel" Size="16" Class="icon" />
+            Apply Filter
+        </button>
+
+        <button class="filter-btn" @onclick="ClearFilter">
+            <LucideIcon Name="refresh-ccw" Size="16" Class="icon" />
+            Clear Filter
+        </button>
+    </div>
+
+</div>
+
+@code {
+
+    [Parameter] public PaginationFilter Filter { get; set; } = new();
+    [Parameter] public TableFilterHandler Handler { get; set; } = default!;
+    [Parameter] public PaginationFilterState FilterState { get; set; } = new();
+    [Parameter] public EventCallback OnApplied { get; set; }
+
+    private bool UseAttendanceDate;
+    private bool UseClockIn;
+    private bool UseClockOut;
+    private bool UseBreakStart;
+    private bool UseBreakEnd;
+    private bool UseDuration;
+    private bool UseStatus;
+
+    protected override void OnParametersSet()
+    {
+        UseAttendanceDate = FilterState.AttendanceDate;
+        UseClockIn = FilterState.ClockIn;
+        UseClockOut = FilterState.ClockOut;
+        UseBreakStart = FilterState.BreakStart;
+        UseBreakEnd = FilterState.BreakEnd;
+        UseDuration = FilterState.Duration;
+        UseStatus = FilterState.Status;
+    }
+
+    private int? MinDurationInt
+    {
+        get => Filter.MinDuration.HasValue ? (int)Filter.MinDuration.Value : null;
+        set => Filter.MinDuration = value;
+    }
+
+    private int? MaxDurationInt
+    {
+        get => Filter.MaxDuration.HasValue ? (int)Filter.MaxDuration.Value : null;
+        set => Filter.MaxDuration = value;
+    }
+
+    private void OnAttendanceToggle()
+    {
+        FilterState.AttendanceDate = UseAttendanceDate;
+
+        if (UseAttendanceDate)
+        {
+            Filter.From = DateTime.Now.AddYears(-8);
+            Filter.To = DateTime.Now.AddYears(-2);
+        }
+        else
+        {
+            Filter.From = null;
+            Filter.To = null;
+        }
+    }
+
+    private void OnClockInToggle()
+    {
+        FilterState.ClockIn = UseClockIn;
+
+        if (UseClockIn)
+        {
+            Filter.ClockInFrom ??= DateTime.Today.AddHours(6);
+            Filter.ClockInTo ??= DateTime.Today.AddHours(16);
+        }
+        else
+        {
+            Filter.ClockInFrom = null;
+            Filter.ClockInTo = null;
+        }
+    }
+
+    private void OnClockOutToggle()
+    {
+        FilterState.ClockOut = UseClockOut;
+
+        if (UseClockOut)
+        {
+            Filter.ClockOutFrom ??= DateTime.Today.AddHours(8);
+            Filter.ClockOutTo ??= DateTime.Today.AddHours(20);
+        }
+        else
+        {
+            Filter.ClockOutFrom = null;
+            Filter.ClockOutTo = null;
+        }
+    }
+
+    private void OnBreakStartToggle()
+    {
+        FilterState.BreakStart = UseBreakStart;
+
+        if (UseBreakStart)
+        {
+            Filter.BreakStartFrom ??= DateTime.Today.AddHours(4);
+            Filter.BreakStartTo ??= DateTime.Today.AddHours(18);
+        }
+        else
+        {
+            Filter.BreakStartFrom = null;
+            Filter.BreakStartTo = null;
+        }
+    }
+
+    private void OnBreakEndToggle()
+    {
+        FilterState.BreakEnd = UseBreakEnd;
+
+        if (UseBreakEnd)
+        {
+            Filter.BreakEndFrom ??= DateTime.Today.AddHours(6);
+            Filter.BreakEndTo ??= DateTime.Today.AddHours(22);
+        }
+        else
+        {
+            Filter.BreakEndFrom = null;
+            Filter.BreakEndTo = null;
+        }
+    }
+
+    private void OnDurationToggle()
+    {
+        FilterState.Duration = UseDuration;
+
+        if (UseDuration)
+        {
+            Filter.MinDuration ??= 4;
+            Filter.MaxDuration ??= 12;
+        }
+        else
+        {
+            Filter.MinDuration = null;
+            Filter.MaxDuration = null;
+        }
+    }
+
+    private void OnStatusToggle()
+    {
+        FilterState.Status = UseStatus;
+
+        if (UseStatus)
+        {
+            if (string.IsNullOrWhiteSpace(Filter.Status))
+                Filter.Status = "Present";
+        }
+        else
+        {
+            Filter.Status = string.Empty;
+        }
+    }
+
+    private async Task ApplyFilter()
+    {
+        await Handler.UpdateAsync(h =>
+        {
+            if (UseAttendanceDate)
+                h.SetDateRange(Filter.From, Filter.To);
+
+            if (UseClockIn)
+                h.SetClockInRange(Filter.ClockInFrom, Filter.ClockInTo);
+
+            if (UseClockOut)
+                h.SetClockOutRange(Filter.ClockOutFrom, Filter.ClockOutTo);
+
+            if (UseBreakStart)
+                h.SetBreakStartRange(Filter.BreakStartFrom, Filter.BreakStartTo);
+
+            if (UseBreakEnd)
+                h.SetBreakEndRange(Filter.BreakEndFrom, Filter.BreakEndTo);
+
+            if (UseDuration)
+                h.SetDurationRange(Filter.MinDuration, Filter.MaxDuration);
+
+            if (UseStatus)
+                h.SetStatus(Filter.Status);
+        });
+
+        await OnApplied.InvokeAsync();
+    }
+
+    private async Task ClearFilter()
+    {
+        await Handler.UpdateAsync(h => h.ResetAll());
+
+        UseAttendanceDate = false;
+        UseClockIn = false;
+        UseClockOut = false;
+        UseBreakStart = false;
+        UseBreakEnd = false;
+        UseDuration = false;
+        UseStatus = false;
+    }
+}

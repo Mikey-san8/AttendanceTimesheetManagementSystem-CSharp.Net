@@ -1,0 +1,51 @@
+﻿<div class="backdrop" @onclick="CloseDrawer">
+
+    <div class="drawer" @onclick:stopPropagation="true">
+
+        <div class="drawer-header">
+            <LucideIcon Name="chevron-right" Size="16" Class="icon" @onclick="CloseDrawer" />
+            <div class="search-wrapper">
+                <LucideIcon Name="search" Size="16" Class="search-icon icon" />
+                <input class="search-input-box" placeholder="e.g. Attendance, Employee, Schedule..." />
+                <LucideIcon Name="x" Size="16" Class="search-icon icon-x icon" />
+            </div>
+        </div>
+
+        <div class="divider" />
+
+        <div class="drawer-content">
+            
+            <div class="drawer-label"><LucideIcon Name="link" Size="16" Class="icon" /> Navigation</div>
+            <div class="drawer-links">
+                @foreach(var item in SearchItems)
+                {
+                    <NavLink href="@item.Link">@item.Title</NavLink>
+                }
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private List<(string Title, string Link)> SearchItems = new()
+    {
+        ("Dashboard", "/dashboard"),
+        ("All Attendance", "/attendances"),
+        ("Employee Management", "/employees"),
+        ("Departments", "/departments"),
+        ("Employee Roles", "/roles"),
+        ("Requests", "/requests"),
+        ("Reports", "/reports"),
+        ("Schedule", "/calendar"),
+        ("Help Center", "/help")
+    };
+
+    private async Task CloseDrawer()
+    {
+        await OnClose.InvokeAsync();
+    }
+}

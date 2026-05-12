@@ -1,0 +1,74 @@
+﻿@inject TimesheetClientService TimesheetService
+
+@if (isLoading)
+{
+    <BouncePage />
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Email</th>
+                <th>Timesheet Date</th>
+                <th>Task Name</th>
+                <th>Task Description</th>
+                <th>Hours Worked</th>
+                <th></th>
+                <th>Reject</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var record in approvedRecord)
+            {
+                <tr>
+                    <td>@record.Id.ToString()[..5].ToUpper()</td>
+                    <td>@record.UserName</td>
+                    <td>@record.CreatedAt.ToString("MMM dd yyyy")</td>
+                    <td>@record.TaskName</td>
+                    <td>@record.TaskDescription</td>
+                    <td>@((int)record.Duration) hrs</td>
+                    <td></td>
+                    <td>
+                        <LucideIcon Name="thumbs-down" Size="16" Class="icon" @onclick="() => Reject(record.Id)" Color="var(--danger)" />
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<TimesheetApprovalModel> approvedRecord = new();
+
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPending();
+    }
+
+    private async Task LoadPending()
+    {
+        try
+        {
+            approvedRecord = await TimesheetService.GetApprovedTimesheetsAsync();
+
+            await Task.Delay(1000);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task Reject(Guid id)
+    {
+        var success = await TimesheetService.RejectTimesheetAsync(id);
+        if (success)
+        {
+            await LoadPending();
+        }
+    }
+}

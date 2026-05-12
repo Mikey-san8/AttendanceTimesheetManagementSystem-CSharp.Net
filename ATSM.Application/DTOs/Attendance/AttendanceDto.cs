@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace ATSM.Application.DTOs.Attendance
+﻿namespace ATSM.Application.DTOs.Attendance
 {
     public class AttendanceDto
     {

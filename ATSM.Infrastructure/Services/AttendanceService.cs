@@ -12,61 +12,110 @@ namespace ATSM.Infrastructure.Services
 {
     public class AttendanceService(ApplicationDbContext context) : IAttendanceService
     {
-        public async Task<AttendanceDto?> GetByIdAsync(Guid id)
-        {
-            var attendance = await context.Attendances
-                .Include(a => a.User)
-                .FirstOrDefaultAsync(a => a.Id == id);
-
-            return attendance == null ? null : MapToDto(attendance);
-        }
-
-        public async Task<(IEnumerable<AttendanceDto> Items, int TotalCount)> GetAllAttendanceAsync(AttendanceParam param)
+        public async Task<(IEnumerable<AttendanceDto> Items, int TotalCount)> GetDataAsync(Guid? userId, AttendanceParam param)
         {
             var query = context.Attendances
                 .Include(a => a.User)
                 .AsQueryable();
 
+            if (userId != null)
+            {
+                _ = query.Where(a => a.UserId == userId);
+            }
+
+            // Date range filter
             if (param.From.HasValue)
                 query = query.Where(a => a.Date >= param.From.Value.Date);
             if (param.To.HasValue)
                 query = query.Where(a => a.Date <= param.To.Value.Date);
-            if (!string.IsNullOrWhiteSpace(param.Search))
+
+            // Search by employee name/email
+            if (!string.IsNullOrWhiteSpace(param.SearchTerm))
             {
-                query = query.Where(a => a.User.Email!.Contains(param.Search) ||
-                                         a.User.FirstName.Contains(param.Search) ||
-                                         a.User.LastName.Contains(param.Search) ||
-                                         (a.User.FirstName + " " + a.User.LastName).Contains(param.Search));
+                query = query.Where(a => a.User.Email!.Contains(param.SearchTerm) ||
+                                         a.User.FirstName.Contains(param.SearchTerm) ||
+                                         a.User.LastName.Contains(param.SearchTerm) ||
+                                         (a.User.FirstName + " " + a.User.LastName).Contains(param.SearchTerm));
             }
 
-            // --- Apply dynamic sorting ---
+            // Status filter
+            if (!string.IsNullOrEmpty(param.Status))
+            {
+                query = query.Where(a => a.Status == param.Status);
+            }
+
+            // Clock-in time range
+            if (param.ClockInFrom.HasValue)
+                query = query.Where(a => a.ClockInTime.HasValue && a.ClockInTime.Value.TimeOfDay >= param.ClockInFrom.Value.TimeOfDay);
+            if (param.ClockInTo.HasValue)
+                query = query.Where(a => a.ClockInTime.HasValue && a.ClockInTime.Value.TimeOfDay <= param.ClockInTo.Value.TimeOfDay);
+
+            // Clock-out time range
+            if (param.ClockOutFrom.HasValue)
+                query = query.Where(a => a.ClockOutTime.HasValue && a.ClockOutTime.Value.TimeOfDay >= param.ClockOutFrom.Value.TimeOfDay);
+            if (param.ClockOutTo.HasValue)
+                query = query.Where(a => a.ClockOutTime.HasValue && a.ClockOutTime.Value.TimeOfDay <= param.ClockOutTo.Value.TimeOfDay);
+
+            // Break start time range
+            if (param.BreakStartFrom.HasValue)
+                query = query.Where(a => a.BreakStartTime.HasValue && a.BreakStartTime.Value.TimeOfDay >= param.BreakStartFrom.Value.TimeOfDay);
+            if (param.BreakStartTo.HasValue)
+                query = query.Where(a => a.BreakStartTime.HasValue && a.BreakStartTime.Value.TimeOfDay <= param.BreakStartTo.Value.TimeOfDay);
+
+            // Break end time range
+            if (param.BreakEndFrom.HasValue)
+                query = query.Where(a => a.BreakEndTime.HasValue && a.BreakEndTime.Value.TimeOfDay >= param.BreakEndFrom.Value.TimeOfDay);
+            if (param.BreakEndTo.HasValue)
+                query = query.Where(a => a.BreakEndTime.HasValue && a.BreakEndTime.Value.TimeOfDay <= param.BreakEndTo.Value.TimeOfDay);
+
+            // Duration filter
+            if (param.MinDuration.HasValue)
+            {
+                var minMinutes = param.MinDuration.Value * 60;
+                query = query.Where(a =>
+                    (EF.Functions.DateDiffMinute(a.ClockInTime, a.ClockOutTime) -
+                     (a.BreakStartTime.HasValue && a.BreakEndTime.HasValue
+                        ? EF.Functions.DateDiffMinute(a.BreakStartTime, a.BreakEndTime)
+                        : 0)) >= minMinutes);
+            }
+            if (param.MaxDuration.HasValue)
+            {
+                var maxMinutes = param.MaxDuration.Value * 60;
+                query = query.Where(a =>
+                    (EF.Functions.DateDiffMinute(a.ClockInTime, a.ClockOutTime) -
+                     (a.BreakStartTime.HasValue && a.BreakEndTime.HasValue
+                        ? EF.Functions.DateDiffMinute(a.BreakStartTime, a.BreakEndTime)
+                        : 0)) <= maxMinutes);
+            }
+
+            // Sorting
             if (!string.IsNullOrEmpty(param.SortColumn))
             {
                 query = (param.SortColumn.ToLower()) switch
                 {
-                    "employee" => param.SortDirection == "desc"
+                    "employee" => param.SortDirection == "asc"
                         ? query.OrderBy(a => a.User.FirstName).ThenBy(a => a.User.LastName)
                         : query.OrderByDescending(a => a.User.FirstName).ThenByDescending(a => a.User.LastName),
-                    "date" => param.SortDirection == "desc"
+                    "date" => param.SortDirection == "asc"
                         ? query.OrderBy(a => a.Date)
                         : query.OrderByDescending(a => a.Date),
-                    "clockin" => param.SortDirection == "desc"
+                    "clockin" => param.SortDirection == "asc"
                         ? query.OrderBy(a => a.ClockInTime)
                         : query.OrderByDescending(a => a.ClockInTime),
-                    "clockout" => param.SortDirection == "desc"
+                    "clockout" => param.SortDirection == "asc"
                         ? query.OrderBy(a => a.ClockOutTime)
                         : query.OrderByDescending(a => a.ClockOutTime),
-                    "breakstart" => param.SortDirection == "desc"
+                    "breakstart" => param.SortDirection == "asc"
                         ? query.OrderBy(a => a.BreakStartTime)
                         : query.OrderByDescending(a => a.BreakStartTime),
-                    "breakend" => param.SortDirection == "desc"
+                    "breakend" => param.SortDirection == "asc"
                         ? query.OrderBy(a => a.BreakEndTime)
                         : query.OrderByDescending(a => a.BreakEndTime),
-                    "status" => param.SortDirection == "desc"
+                    "status" => param.SortDirection == "asc"
                         ? query.OrderBy(a => a.Status)
                         : query.OrderByDescending(a => a.Status),
-                    "duration" => param.SortDirection == "desc"
-                        ? query.OrderBy(a =>(a.ClockOutTime.HasValue && a.ClockInTime.HasValue
+                    "duration" => param.SortDirection == "asc"
+                        ? query.OrderBy(a => (a.ClockOutTime.HasValue && a.ClockInTime.HasValue
                             ? EF.Functions.DateDiffMinute(a.ClockInTime, a.ClockOutTime)
                             : 0) - (a.BreakStartTime.HasValue && a.BreakEndTime.HasValue
                             ? EF.Functions.DateDiffMinute(a.BreakStartTime, a.BreakEndTime)
@@ -92,20 +141,27 @@ namespace ATSM.Infrastructure.Services
 
             return (items.Select(MapToDto), totalCount);
         }
-
-        public async Task<IEnumerable<AttendanceDto>> GetByUserAsync(Guid userId, DateTime? fromDate = null, DateTime? toDate = null)
+        public async Task<(IEnumerable<AttendanceDto> Items, int TotalCount)> GetAllAttendanceAsync(AttendanceParam param)
         {
-            var query = context.Attendances
+            var result = await GetDataAsync(null, param);
+
+            return result;
+        }
+
+        public async Task<(IEnumerable<AttendanceDto> Items, int TotalCount)> GetByUserAsync(Guid userId, AttendanceParam param)
+        {
+            var result = await GetDataAsync(userId, param);
+
+            return result;
+        }
+
+        public async Task<AttendanceDto?> GetByIdAsync(Guid id)
+        {
+            var attendance = await context.Attendances
                 .Include(a => a.User)
-                .Where(a => a.UserId == userId);
+                .FirstOrDefaultAsync(a => a.Id == id);
 
-            if (fromDate.HasValue)
-                query = query.Where(a => a.Date >= fromDate.Value.Date);
-            if (toDate.HasValue)
-                query = query.Where(a => a.Date <= toDate.Value.Date);
-
-            var attendances = await query.OrderByDescending(a => a.Date).ToListAsync();
-            return attendances.Select(MapToDto);
+            return attendance == null ? null : MapToDto(attendance);
         }
 
         public async Task<AttendanceDto> ClockInAsync(Guid userId, CreateAttendanceDto dto)

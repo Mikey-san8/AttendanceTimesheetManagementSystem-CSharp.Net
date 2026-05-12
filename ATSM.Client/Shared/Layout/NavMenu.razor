@@ -1,0 +1,108 @@
+﻿@inject NavigationManager Navigation
+@inject AuthClientService AuthService
+@inject CustomAuthStateProvider AuthStateProvider
+
+<link href="css/nav.css" rel="stylesheet" />
+
+<AuthorizeView>
+    <Authorized>
+        <nav class="nav">
+
+            <div class="nav-logo-wrapper">
+                <LucideIcon Name="leaf" Size="32" Class="nav-logo-icon" />
+                <label class="nav-logo">Timemasid</label>
+            </div>
+
+            <div class="nav-group-container">
+                <label class="nav-group-label">Dashboard</label>
+                <NavLink class="nav-link" href="/dashboard" Match="NavLinkMatch.All" ActiveClass="nav-active">
+                    <LucideIcon Name="layout-dashboard" Size="16" Class="icon" />
+                    Overview
+                </NavLink>
+            </div>
+
+            <div class="divider" />
+
+            <div class="nav-group-container">
+                <label class="nav-group-label">Workforce</label>
+                <NavLink class="nav-link" href="employee" ActiveClass="nav-active">
+                    <LucideIcon Name="users" Size="16" Class="icon" />
+                    Employees ✓
+                </NavLink>
+                <NavLink class="nav-link" href="organization" ActiveClass="nav-active">
+                    <LucideIcon Name="building-2" Size="16" Class="icon" />
+                    Organization
+                </NavLink>
+            </div>
+
+            <div class="divider" />
+
+            <div class="nav-group-container">
+                <label class="nav-group-label">Time Management</label>
+                <NavLink class="nav-link" href="attendance" ActiveClass="nav-active">
+                    <LucideIcon Name="calendar-check" Size="16" Class="icon" />
+                    Attendance ✓
+                </NavLink>
+                <NavLink class="nav-link" href="timesheet" ActiveClass="nav-active">
+                    <LucideIcon Name="clipboard-list" Size="16" Class="icon" />
+                    Timesheet ◔
+                </NavLink>
+                <NavLink class="nav-link" href="calendar" ActiveClass="nav-active">
+                    <LucideIcon Name="calendar-days" Size="16" Class="icon" />
+                    Calendar
+                </NavLink>
+            </div>
+
+            <div class="divider" />
+
+            <div class="nav-group-container">
+                <label class="nav-group-label">Operations</label>
+                <NavLink class="nav-link" href="request" ActiveClass="nav-active">
+                    <LucideIcon Name="file-clock" Size="16" Class="icon" />
+                    Requests
+                </NavLink>
+                <NavLink class="nav-link" href="report" ActiveClass="nav-active">
+                    <LucideIcon Name="bar-chart-3" Size="16" Class="icon" />
+                    Reports
+                </NavLink>
+            </div>
+
+            <div class="divider" />
+
+            <div class="nav-group-container">
+                <label class="nav-group-label">System</label>
+                <NavLink class="nav-link" href="help-center" ActiveClass="nav-active">
+                    <LucideIcon Name="hand-helping" Size="16" Class="icon" />
+                    Help Center
+                </NavLink>
+                <NavLink class="nav-link" href="settings" ActiveClass="nav-active">
+                    <LucideIcon Name="settings" Size="16" Class="icon" />
+                    Settings
+                </NavLink>
+            </div>
+
+            <div class="nav-avatar-container">
+                <div class="nav-avatar-wrapper">
+                    <img src="https://media.licdn.com/dms/image/v2/D5603AQGaW5Qc9gAUUA/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1705289353665?e=1779926400&v=beta&t=2ar934GLWDQiJAtAh6D7TtJPqaPDNBTMhIkhQzOLUBI" alt="image-placeholder" class="image-placeholder" />
+                    <div class="nav-user-info">
+                        <span class="nav-info-name">@context.User.FindFirst("firstName")?.Value</span>
+                        <span class="nav-info-role">@context.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</span>
+                    </div>
+                </div>
+                <button class="nav-logout" @onclick="Logout">
+                    <LucideIcon Name="log-out" Size="16" Class="icon" />
+                </button>
+            </div>
+
+        </nav>
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    private async Task Logout()
+    {
+        await AuthService.LogoutAsync();
+        await AuthStateProvider.NotifyUserLogout();
+        Navigation.NavigateTo("/login", true);
+    }
+}

@@ -45,10 +45,10 @@ namespace ATSM.Infrastructure.Services
                 Id = Guid.NewGuid(),
                 UserId = userId,
                 Date = dto.Date,
-                ProjectName = dto.ProjectName,
+                TaskName = dto.TaskName,
                 TaskDescription = dto.TaskDescription,
-                HoursWorked = dto.HoursWorked,
-                IsApproved = false,
+                Duration = dto.HoursWorked,
+                IsApproved = 0,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -64,13 +64,13 @@ namespace ATSM.Infrastructure.Services
             if (timesheet == null)
                 throw new KeyNotFoundException("Timesheet entry not found");
 
-            if (timesheet.IsApproved)
+            if (timesheet.IsApproved == 1)
                 throw new InvalidOperationException("Cannot update an approved timesheet entry");
 
             timesheet.Date = dto.Date;
-            timesheet.ProjectName = dto.ProjectName;
+            timesheet.TaskName = dto.TaskName;
             timesheet.TaskDescription = dto.TaskDescription;
-            timesheet.HoursWorked = dto.HoursWorked;
+            timesheet.Duration = dto.HoursWorked;
             timesheet.UpdatedAt = DateTime.UtcNow;
 
             await context.SaveChangesAsync();
@@ -83,10 +83,11 @@ namespace ATSM.Infrastructure.Services
             if (timesheet == null)
                 return false;
 
-            if (timesheet.IsApproved)
+            if (timesheet.IsApproved == 1)
                 throw new InvalidOperationException("Cannot delete an approved timesheet entry");
 
-            context.Timesheets.Remove(timesheet);
+            timesheet.IsDeleted = true;
+
             await context.SaveChangesAsync();
             return true;
         }
@@ -97,10 +98,23 @@ namespace ATSM.Infrastructure.Services
             if (timesheet == null)
                 return false;
 
-            timesheet.IsApproved = true;
+            timesheet.IsApproved = 1;
             timesheet.ApprovedBy = approvedBy;
             timesheet.ApprovedAt = DateTime.UtcNow;
-            timesheet.UpdatedAt = DateTime.UtcNow;
+
+            await context.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> RejectAsync(Guid id, Guid rejectedBy)
+        {
+            var timesheet = await context.Timesheets.FindAsync(id);
+            if (timesheet == null)
+                return false;
+
+            timesheet.IsApproved = -1;
+            timesheet.ApprovedBy = rejectedBy;
+            timesheet.ApprovedAt = DateTime.UtcNow;
 
             await context.SaveChangesAsync();
             return true;
@@ -114,32 +128,58 @@ namespace ATSM.Infrastructure.Services
                 UserId = timesheet.UserId,
                 UserName = timesheet.User?.UserName ?? string.Empty,
                 Date = timesheet.Date,
-                ProjectName = timesheet.ProjectName,
+                TaskName = timesheet.TaskName,
                 TaskDescription = timesheet.TaskDescription,
-                HoursWorked = timesheet.HoursWorked,
+                Duration = timesheet.Duration,
                 IsApproved = timesheet.IsApproved,
                 ApproverName = timesheet.Approver?.UserName,
                 ApprovedAt = timesheet.ApprovedAt
             };
         }
 
-        public async Task<IEnumerable<TimesheetApprovalDto>> GetAllPendingTimesheetsAsync()
+        public async Task<IEnumerable<TimesheetApprovalDto>> GetAllTimesheetsAsync(int? approvalStatus = null)
         {
-            var pending = await context.Timesheets
+            var query = context.Timesheets
                 .Include(t => t.User)
-                .Where(t => !t.IsApproved)
+                .AsQueryable();
+
+            if (approvalStatus.HasValue)
+            {
+                query = query.Where(t => t.IsApproved == approvalStatus.Value);
+            }
+
+            var timesheets = await query
                 .OrderBy(t => t.Date)
                 .Select(t => new TimesheetApprovalDto
                 {
                     Id = t.Id,
                     UserName = t.User.UserName ?? "",
                     Date = t.Date,
-                    ProjectName = t.ProjectName,
+                    TaskName = t.TaskName,
                     TaskDescription = t.TaskDescription,
-                    HoursWorked = t.HoursWorked,
+                    Duration = t.Duration,
                     CreatedAt = t.CreatedAt
                 })
                 .ToListAsync();
+
+            return timesheets;
+        }
+
+        public async Task<IEnumerable<TimesheetApprovalDto>> GetAllPendingTimesheetsAsync()
+        {
+            var pending = await GetAllTimesheetsAsync(0);
+            return pending;
+        }
+
+        public async Task<IEnumerable<TimesheetApprovalDto>> GetAllApprovedTimesheetsAsync()
+        {
+            var pending = await GetAllTimesheetsAsync(1);
+            return pending;
+        }
+
+        public async Task<IEnumerable<TimesheetApprovalDto>> GetAllRejectedTimesheetsAsync()
+        {
+            var pending = await GetAllTimesheetsAsync(-1);
             return pending;
         }
 

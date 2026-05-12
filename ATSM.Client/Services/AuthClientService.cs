@@ -11,7 +11,7 @@ namespace ATSM.Client.Services
         private DateTime _cachedExpiry = DateTime.MinValue;
         public async Task<AuthResponseModel> LoginAsync(LoginModel loginModel)
         {
-            var response = await httpClient.PostAsJsonAsync("api/auth/login", loginModel);
+            var response = await httpClient.PostAsJsonAsync("auth/login", loginModel);
             if (response.IsSuccessStatusCode)
             {
                 var result = await response.Content.ReadFromJsonAsync<AuthResponseModel>();
@@ -28,7 +28,7 @@ namespace ATSM.Client.Services
 
         public async Task<AuthResponseModel> RegisterAsync(RegisterModel registerModel)
         {
-            var response = await httpClient.PostAsJsonAsync("api/auth/register", registerModel);
+            var response = await httpClient.PostAsJsonAsync("auth/register", registerModel);
             if (response.IsSuccessStatusCode)
             {
                 var result = await response.Content.ReadFromJsonAsync<AuthResponseModel>();
@@ -48,7 +48,7 @@ namespace ATSM.Client.Services
             var refreshToken = await GetItemAsync<string>("refreshToken");
             if (!string.IsNullOrEmpty(refreshToken))
             {
-                await httpClient.PostAsJsonAsync("api/auth/revoke?reason=logout", refreshToken);
+                await httpClient.PostAsJsonAsync("auth/revoke?reason=logout", refreshToken);
             }
 
             await RemoveItemAsync("accessToken");
@@ -84,7 +84,7 @@ namespace ATSM.Client.Services
             var refreshToken = await GetItemAsync<string>("refreshToken");
             if (string.IsNullOrEmpty(refreshToken)) return null;
 
-            var response = await httpClient.PostAsJsonAsync("api/auth/refresh", refreshToken);
+            var response = await httpClient.PostAsJsonAsync("auth/refresh", refreshToken);
             if (response.IsSuccessStatusCode)
             {
                 var result = await response.Content.ReadFromJsonAsync<AuthResponseModel>();

@@ -1,0 +1,189 @@
+﻿<div class="slider">
+    <div class="thumb-label top"
+         style="@($"left:{LeftPercent}%")">
+
+        <label>@FromLabel</label>
+
+        <span>
+            @if (IsDateMode)
+            {
+                @(ValueMin?.ToString(DateFormat))
+            }
+            else if (IsTimeMode)
+            {
+                @(ValueMin?.ToString("hh:mm tt"))
+            }
+            else
+            {
+                @($"{ValueMinInt} {UnitLabel}")
+            }
+        </span>
+
+    </div>
+    <div class="thumb-label bottom"
+         style="@($"left:{RightThumbPercent}%")">
+
+        <label>@ToLabel</label>
+
+        <span>
+            @if (IsDateMode)
+            {
+                @(ValueMax?.ToString(DateFormat))
+            }
+            else if (IsTimeMode)
+            {
+                @(ValueMax?.ToString("hh:mm tt"))
+            }
+            else
+            {
+                @($"{ValueMaxInt} {UnitLabel}")
+            }
+        </span>
+
+    </div>
+    <div class="slider-track"></div>
+    <div class="slider-filled"
+         style="@($"left:{LeftPercent}%; right:{RightPercent}%;")">
+    </div>
+    <input type="range"
+           class="slider-input"
+           min="0"
+           max="@TotalUnits"
+           step="1"
+           value="@SafeMinValue"
+           @oninput="OnMinChanged" />
+    <input type="range"
+           class="slider-input"
+           min="0"
+           max="@TotalUnits"
+           step="1"
+           value="@SafeMaxValue"
+           @oninput="OnMaxChanged" />
+
+</div>
+
+@code {
+    [Parameter] public bool UseDateMode { get; set; } = false;
+    [Parameter] public bool UseTimeMode { get; set; } = false;
+
+    private bool IsDateMode => UseDateMode;
+    private bool IsTimeMode => UseTimeMode;
+    private bool IsDurationMode => !UseDateMode && !UseTimeMode;
+
+    [Parameter] public string FromLabel { get; set; } = "From";
+    [Parameter] public string ToLabel { get; set; } = "To";
+    [Parameter] public string UnitLabel { get; set; } = "hrs";
+
+    [Parameter] public DateTime MinDate { get; set; } = new(2015, 1, 1);
+    [Parameter] public DateTime MaxDate { get; set; } = DateTime.Now;
+
+    [Parameter] public DateTime? ValueMin { get; set; }
+    [Parameter] public EventCallback<DateTime?> ValueMinChanged { get; set; }
+
+    [Parameter] public DateTime? ValueMax { get; set; }
+    [Parameter] public EventCallback<DateTime?> ValueMaxChanged { get; set; }
+
+    [Parameter] public string DateFormat { get; set; } = "MMM d yyyy";
+
+    [Parameter] public int? ValueMinInt { get; set; }
+    [Parameter] public EventCallback<int?> ValueMinIntChanged { get; set; }
+
+    [Parameter] public int? ValueMaxInt { get; set; }
+    [Parameter] public EventCallback<int?> ValueMaxIntChanged { get; set; }
+
+    private int TotalUnits =>
+        IsDateMode ? (MaxDate - MinDate).Days :
+        IsTimeMode ? 1440 :
+        24;
+
+    private int SafeMinValue => ValueMinInt ?? 0;
+    private int SafeMaxValue => ValueMaxInt ?? TotalUnits;
+
+    protected override void OnParametersSet()
+    {
+        if (IsDateMode)
+        {
+            if (ValueMin.HasValue)
+                ValueMinInt = (ValueMin.Value - MinDate).Days;
+
+            if (ValueMax.HasValue)
+                ValueMaxInt = (ValueMax.Value - MinDate).Days;
+        }
+        else if (IsTimeMode)
+        {
+            if (ValueMin.HasValue)
+                ValueMinInt = TimeToMinutes(ValueMin.Value);
+
+            if (ValueMax.HasValue)
+                ValueMaxInt = TimeToMinutes(ValueMax.Value);
+        }
+        else
+        {
+            ValueMinInt ??= 0;
+            ValueMaxInt ??= 24;
+        }
+    }
+
+    private int TimeToMinutes(DateTime dt) => dt.Hour * 60 + dt.Minute;
+
+    private DateTime MinutesToTime(int minutes) => DateTime.Today.AddMinutes(minutes);
+
+    private async Task OnMinChanged(ChangeEventArgs e)
+    {
+        var offset = Convert.ToInt32(e.Value);
+
+        offset = Math.Max(0, Math.Min(offset, SafeMaxValue - 1));
+
+        if (ValueMinInt == offset)
+            return;
+
+        ValueMinInt = offset;
+
+        if (IsDateMode)
+        {
+            ValueMin = MinDate.AddDays(offset);
+            await ValueMinChanged.InvokeAsync(ValueMin);
+        }
+        else if (IsTimeMode)
+        {
+            ValueMin = MinutesToTime(offset);
+            await ValueMinChanged.InvokeAsync(ValueMin);
+        }
+
+        await ValueMinIntChanged.InvokeAsync(ValueMinInt);
+    }
+
+    private async Task OnMaxChanged(ChangeEventArgs e)
+    {
+        var offset = Convert.ToInt32(e.Value);
+
+        offset = Math.Min(TotalUnits, Math.Max(offset, SafeMinValue + 1));
+
+        if (ValueMaxInt == offset)
+            return;
+
+        ValueMaxInt = offset;
+
+        if (IsDateMode)
+        {
+            ValueMax = MinDate.AddDays(offset);
+            await ValueMaxChanged.InvokeAsync(ValueMax);
+        }
+        else if (IsTimeMode)
+        {
+            ValueMax = MinutesToTime(offset);
+            await ValueMaxChanged.InvokeAsync(ValueMax);
+        }
+
+        await ValueMaxIntChanged.InvokeAsync(ValueMaxInt);
+    }
+
+    private double LeftPercent =>
+        (double)SafeMinValue / TotalUnits * 100;
+
+    private double RightPercent =>
+        100 - ((double)SafeMaxValue / TotalUnits * 100);
+
+    private double RightThumbPercent =>
+        (double)SafeMaxValue / TotalUnits * 100;
+}
